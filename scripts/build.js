@@ -93,7 +93,7 @@ const full = entries.filter((e) => e.status === 'full').length;
 console.log(`✓ ${entries.length} entries valid (${full} full, ${entries.length - full} stubs)`);
 if (CHECK) process.exit(0);
 
-const dist = path.join(ROOT, 'dist');
+const dist = process.env.GOATPEDIA_DIST ? path.resolve(process.env.GOATPEDIA_DIST) : path.join(ROOT, 'dist');
 fs.rmSync(dist, { recursive: true, force: true });
 fs.cpSync(path.join(ROOT, 'site'), dist, { recursive: true });
 fs.mkdirSync(path.join(dist, 'schema'), { recursive: true });
@@ -126,6 +126,13 @@ for (const e of entries) for (const [i, o] of (e.optimizations || []).entries())
   checked++;
 }
 console.log(`✓ Cribl Stream checks: ${checked} attached${stale ? `, ${stale} out of date (run npm run verify:stream)` : ''}`);
+// CVE watch (scripts/cve-watch.mjs): the date the feeds were last checked, on every article
+// that is watched. Additive only — readers of older builds ignore it.
+const watchFile = path.join(ROOT, 'verified/cve-watch.json');
+const watch = fs.existsSync(watchFile) ? JSON.parse(fs.readFileSync(watchFile, 'utf8')) : null;
+let watchedCount = 0;
+if (watch?.checked) for (const e of entries) if (e.cveWatch && (e.cveWatch.kev?.length || e.cveWatch.cpe?.length)) { e.cvesChecked = watch.checked; watchedCount++; }
+console.log(`✓ CVE watch: ${watchedCount} articles watched${watch?.checked ? `, last checked ${watch.checked}` : ', not run yet'}`);
 fs.mkdirSync(path.join(dist, 'logos'), { recursive: true });
 let logoCount = 0;
 for (const e of entries) {
@@ -142,7 +149,8 @@ const searchText = (e) => [...(e.howItWorks || []).map((h) => `${h.title} ${h.bo
 const card = (e) => ({
   id: e.id, name: e.name, short: e.short, aka: e.aka, vendor: e.vendor, category: e.category, status: e.status,
   summary: e.summary, tags: e.tags, updated: e.updated, sourcetypes: e.sourcetypes,
-  cves: e.cves && e.cves.map(({ id, cvss, kev, title, scope }) => ({ id, cvss, kev, title, scope })),
+  cves: e.cves && e.cves.map(({ id, cvss, kev, title, scope, kevAdded, added }) => ({ id, cvss, kev, title, scope, kevAdded, added })),
+  cvesChecked: e.cvesChecked,
   cveIds: e.cveIds, logo: e.logo, text: searchText(e),
 });
 fs.writeFileSync(path.join(dist, 'index.json'), JSON.stringify({ built, categories, entries: entries.map(card) }));
