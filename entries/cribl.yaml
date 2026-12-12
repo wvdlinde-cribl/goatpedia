@@ -159,6 +159,9 @@ logs:
       - earliest
       - latest
     sample: '{"_metric":"cribl.logstream.total.dropped_events","_value":926,"_metric_type":"counter","output":"siem_hec","group":"prod","host":"worker-01.example.com","event_source":"cribl","event_host":"worker-01.example.com","cribl_wp":"w0","earliest":1794471260000,"latest":1794471270000,"_time":1794471270.2}'
+cveWatch:
+  cpe:
+    - cpe:2.3:a:cribl:cribl
 cves:
   - id: CVE-2026-56747
     cvss: 8.8
@@ -213,6 +216,7 @@ cves:
     cvss: 10
     year: 2021
     kev: true
+    kevAdded: '2021-12-10'
     scope: traffic
     title: Log4Shell JNDI strings carried in the logs Cribl routes to Java-based SIEMs and tools
     affected: Downstream Log4j 2.0-beta9 to 2.14.1 consumers (Cribl itself is Node.js and not affected)

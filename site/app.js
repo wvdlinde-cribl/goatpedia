@@ -319,7 +319,7 @@
     indexPage('cves', page, rows.length, (pg, nav, showing) => `<div class="page"><h1>CVE index</h1><div class="sub">${all.length} CVEs · ${all.filter((r) => r.v.kev).length} in CISA KEV${showing}</div>${tabs}
       <div class="box"><table class="ftable"><tr><th>CVE</th><th>${recent ? 'Added to KEV' : 'CVSS'}</th><th>Device</th><th>Scope</th><th>Title</th></tr>
       ${rows.slice((pg - 1) * ROWS, pg * ROWS).map(({ v, e }) => `<tr><td><a href="https://nvd.nist.gov/vuln/detail/${v.id}" target="_blank" rel="noopener">${v.id}</a>${v.kev ? ' <span class="b" style="background:#fee2e2;color:#b91c1c;font-size:10.5px">KEV</span>' : ''}${isNew(v) ? ' <span class="b new">new</span>' : ''}</td>
-        <td>${recent ? esc(v.kevAdded || '—') : v.cvss != null ? `<b style="color:${cvssColor(v.cvss)}">${v.cvss.toFixed(1)}</b>` : '—'}</td><td><a href="#/e/${e.id}${v.cvss != null ? '/cves' : ''}">${esc(e.name)}</a></td>
+        <td style="white-space:nowrap">${recent ? esc(v.kevAdded || '—') : v.cvss != null ? `<b style="color:${cvssColor(v.cvss)}">${v.cvss.toFixed(1)}</b>` : '—'}</td><td><a href="#/e/${e.id}${v.cvss != null ? '/cves' : ''}">${esc(e.name)}</a></td>
         <td>${esc(v.scope || '—')}</td><td>${esc(v.title || 'Details not yet written')}</td></tr>`).join('')}</table></div>${nav}</div>`, recent ? { sort: 'recent' } : {});
   }
 

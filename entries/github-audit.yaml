@@ -172,6 +172,9 @@ logs:
       - business_id
       - org_id
     sample: '{"@timestamp":1762940012345,"_document_id":"Bp2cQ3dR4eS5fT6gU7hV8w","action":"secret_scanning_push_protection.bypass","actor":"jdoe","actor_id":1012345,"actor_location":{"country_code":"NL"},"business":"example-corp","business_id":4567,"created_at":1762940012345,"operation_type":"create","org":"example-org","org_id":89012345,"repo":"example-org/payments-api","multi_repo":false,"publicly_leaked":false,"push_protection_bypass_reason":"false_positive","secret_type":"aws_access_key_id","secret_type_display_name":"Amazon AWS Access Key ID"}'
+cveWatch:
+  cpe:
+    - cpe:2.3:a:github:enterprise_server
 cves:
   - id: CVE-2024-4985
     cvss: 9.8
@@ -207,6 +210,7 @@ cves:
     cvss: 8.6
     year: 2025
     kev: true
+    kevAdded: '2025-03-18'
     scope: traffic
     title: tj-actions/changed-files supply-chain compromise — malicious tags dump CI secrets into workflow logs (third-party GitHub Action, not GitHub itself)
     affected: tj-actions/changed-files tags v1 – v45.0.7 on 14–15 March 2025 (repointed to malicious commit 0e58ed8)
@@ -217,6 +221,7 @@ cves:
     cvss: 8.6
     year: 2025
     kev: true
+    kevAdded: '2025-03-24'
     scope: traffic
     title: reviewdog/action-setup@v1 compromise — secrets dumped to Actions workflow logs (third-party GitHub Action, linked to the tj-actions attack)
     affected: reviewdog/action-setup@v1 and actions that use it (action-shellcheck, action-composite-template, action-staticcheck, action-ast-grep, action-typos) on 11 March 2025, 18:42 – 20:31 UTC

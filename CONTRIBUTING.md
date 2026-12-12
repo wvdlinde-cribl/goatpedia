@@ -47,7 +47,7 @@ A scheduled workflow, [CVE watch](.github/workflows/cve-watch.yml), checks CISA 
 
 What gets in. Always: CISA KEV, CVSS 9.0 or higher, and anything on an edge or DMZ device (firewall, VPN, load balancer, mail gateway). Also CVSS 7.0 or higher when it is reachable over the network and shows in the device's logs or traffic. Leave out local-only, denial-of-service-only and low-severity CVEs with nothing to detect. Keep about 6–8 per article, KEV and critical first; drop the oldest non-KEV ones when a list grows past that.
 
-Give each CVE `added:` (the date it went in), `kevAdded:` when it is in KEV, and `advisory:` with the vendor advisory link.
+`cvss` is the CVSS 3.1 base score from NVD (NIST's, or the vendor's where you prefer it); the watch only replaces a score that matches neither. Give each CVE `added:` (the date it went in), `kevAdded:` when it is in KEV, and `advisory:` with the vendor advisory link.
 
 **The published files are a contract.** The site, SE Toolkit and the 360 Workbench app — including versions already released in the Cribl marketplace, which can't be updated with this repo — read `index.json`, `e/<id>.json` and `library.json` from GitHub Pages. Only **add** fields; never rename, remove or change the type of one (`cvss` stays a number, `kev` a boolean). `scripts/contract.test.mjs` checks this on every pull request.
 

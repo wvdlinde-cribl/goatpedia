@@ -147,6 +147,11 @@ logs:
       - ObjectServer
       - Channel
     sample: '<Event><System><Provider Name="NetApp-Security-Auditing"/><EventID>4663</EventID><EventName>Write Object</EventName><Version>101.1</Version><Source>CIFS</Source><Level>0</Level><Opcode>0</Opcode><Keywords>0x8020000000000000</Keywords><Result>Audit Success</Result><TimeCreated SystemTime="2026-11-12T08:15:02.418937000Z"/><Channel>Security</Channel><Computer>cluster1/svm_cifs</Computer></System><EventData><Data Name="SubjectIP">10.20.30.44</Data><Data Name="SubjectHostName">ws-0142.corp.example.com</Data><Data Name="SubjectUserSid">S-1-5-21-1111111111-2222222222-3333333333-1104</Data><Data Name="SubjectUserIsLocal">false</Data><Data Name="SubjectDomainName">CORP</Data><Data Name="SubjectUserName">jdoe</Data><Data Name="ObjectServer">Security</Data><Data Name="ObjectType">File</Data><Data Name="HandleID">00000000000453;00;00000060;0001c2a1</Data><Data Name="ObjectName">(vol_finance);/budget/2027_plan.xlsx.locked</Data><Data Name="WriteOffset">0</Data><Data Name="WriteCount">65536</Data></EventData></Event>'
+cveWatch:
+  cpe:
+    - cpe:2.3:o:netapp:data_ontap
+    - cpe:2.3:a:netapp:ontap
+    - cpe:2.3:a:netapp:clustered_data_ontap
 cves:
   - id: CVE-2026-22049
     cvss: 8.8
@@ -190,6 +195,7 @@ cves:
     cvss: 8.8
     year: 2017
     kev: true
+    kevAdded: '2022-02-10'
     scope: traffic
     title: EternalBlue SMBv1 RCE — Windows clients and servers that mount ONTAP shares (WannaCry-style share encryption)
     affected: Unpatched Windows SMBv1 hosts on the same network as the filer; ONTAP is the victim's file store, not the vulnerable code

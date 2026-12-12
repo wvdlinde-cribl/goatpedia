@@ -193,11 +193,15 @@ logs:
       - Execution ID
       - Pre Execution Status
     sample: <Event xmlns="http://schemas.microsoft.com/win/2004/08/events/event"><System><Provider Name="Microsoft-Windows-Windows Defender" Guid="{11cd958a-c507-4ef3-b3f2-5fd9dfbd2c78}"/><EventID>1116</EventID><Version>0</Version><Level>3</Level><Task>0</Task><Opcode>0</Opcode><Keywords>0x8000000000000000</Keywords><TimeCreated SystemTime="2026-11-12T09:14:19.8812345Z"/><EventRecordID>48211</EventRecordID><Execution ProcessID="3920" ThreadID="5104"/><Channel>Microsoft-Windows-Windows Defender/Operational</Channel><Computer>ws-fin-042.corp.example.com</Computer><Security UserID="S-1-5-18"/></System><EventData><Data Name="Product Name">Microsoft Defender Antivirus</Data><Data Name="Product Version">4.18.26040.7</Data><Data Name="Detection ID">{8C1E6F0A-2B3D-4E5F-9A0B-1C2D3E4F5A6B}</Data><Data Name="Detection Time">2026-11-12T09:14:19.870Z</Data><Data Name="Threat ID">2147735503</Data><Data Name="Threat Name">TrojanDownloader:O97M/Donoff</Data><Data Name="Severity ID">5</Data><Data Name="Severity Name">Severe</Data><Data Name="Category ID">34</Data><Data Name="Category Name">Trojan Downloader</Data><Data Name="Path">file:_C:\Users\jdoe\Downloads\invoice.docm</Data><Data Name="Origin ID">4</Data><Data Name="Origin Name">Internet</Data><Data Name="Execution ID">1</Data><Data Name="Execution Name">Suspended</Data><Data Name="Type ID">0</Data><Data Name="Type Name">Concrete</Data><Data Name="Pre Execution Status">0</Data><Data Name="Action ID">9</Data><Data Name="Action Name">Not Applicable</Data><Data Name="Error Code">0x00000000</Data><Data Name="Detection User">CORP\jdoe</Data><Data Name="Process Name">C:\Program Files\Microsoft Office\root\Office16\WINWORD.EXE</Data></EventData></Event>
+cveWatch:
+  cpe:
+    - cpe:2.3:a:microsoft:defender_antimalware_platform
 cves:
   - id: CVE-2026-33825
     cvss: 7.8
     year: 2026
     kev: true
+    kevAdded: '2026-04-22'
     scope: device
     title: Microsoft Defender Antimalware Platform local privilege escalation (insufficient access-control granularity) — used in ransomware campaigns (CNA score)
     affected: Microsoft Defender Antimalware Platform before 4.18.26030.3011
@@ -208,6 +212,7 @@ cves:
     cvss: 7.8
     year: 2026
     kev: true
+    kevAdded: '2026-05-20'
     scope: device
     title: Microsoft Malware Protection Engine link-following local privilege escalation (CNA score)
     affected: Microsoft Malware Protection Engine before 1.1.26040.8
@@ -215,9 +220,10 @@ cves:
     detect: Engine version in Defender Operational event 2000/2002 below 1.1.26040.8; DeviceFileEvents creating junctions or symbolic links in temp / quarantine paths immediately before a scan.
     avoid: Ensure engine updates flow (WSUS/Intune/MECM rings not stalled); monitor engine version per device.
   - id: CVE-2026-45498
-    cvss: 7.5
+    cvss: 4
     year: 2026
     kev: true
+    kevAdded: '2026-05-20'
     scope: device
     title: Microsoft Defender Antimalware Platform denial of service (NVD 7.5; Microsoft scores 4.0)
     affected: Microsoft Defender Antimalware Platform before 4.18.26040.7
@@ -228,6 +234,7 @@ cves:
     cvss: 7.8
     year: 2021
     kev: true
+    kevAdded: '2021-11-03'
     scope: device
     title: Microsoft Defender (Malware Protection Engine) remote code execution — exploited as a zero-day in January 2021
     affected: Windows Defender, Microsoft Security Essentials, System Center Endpoint Protection with a Malware Protection Engine before the January 2021 update
@@ -237,6 +244,7 @@ cves:
     cvss: 8.1
     year: 2024
     kev: true
+    kevAdded: '2024-02-13'
     scope: traffic
     title: Windows Internet Shortcut (.url) SmartScreen / Mark-of-the-Web bypass — used by Water Hydra / DarkGate to deliver payloads (CNA score)
     affected: Windows 10, 11 and Server 2019/2022 before the February 2024 update
