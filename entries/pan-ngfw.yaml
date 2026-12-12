@@ -11,9 +11,10 @@ aka:
 vendor: Palo Alto Networks
 category: ngfw
 status: full
-updated: "2026-11-10"
+updated: '2026-12-12'
 contributors:
   - wlinde
+  - ai-cve-backlog
 tags:
   - firewall
   - vpn
@@ -396,6 +397,45 @@ cves:
     affected: Any HTTP/2 server behind the firewall (PAN-OS itself is not affected)
     detect: Burst of very short HTTP/2 sessions per src_ip with low bytes and session_end_reason=tcp-rst-from-client.
     avoid: Patch the HTTP/2 servers; with HTTP/2 inspection enabled, Threat ID 40152 (content 8765) blocks the attack; rate-limit with DoS Protection profiles.
+  - id: CVE-2026-0300
+    cvss: 9.8
+    year: 2026
+    kev: true
+    kevAdded: '2026-05-06'
+    added: '2026-12-12'
+    scope: device
+    title: User-ID Authentication Portal (Captive Portal) buffer overflow — unauthenticated root RCE
+    affected: PAN-OS 10.2, 11.1, 11.2, 12.1 on PA-Series and VM-Series with the Authentication Portal configured and an interface management profile with response pages on an L3 interface (Panorama, Cloud NGFW, Prisma Access not affected)
+    fixed: 10.2.7-h34, 10.2.10-h36, 10.2.13-h21, 10.2.16-h7, 10.2.18-h6; 11.1.4-h33, 11.1.6-h32, 11.1.7-h6, 11.1.10-h25, 11.1.13-h5, 11.1.15; 11.2.4-h17, 11.2.7-h13, 11.2.10-h6, 11.2.12; 12.1.4-h5, 12.1.7
+    advisory: https://security.paloaltonetworks.com/CVE-2026-0300
+    detect: THREAT logs with threat_id 510019 (content 9097-10022 or later). TRAFFIC with dst_ip = an L3 interface that serves response pages, from src_zone untrust or unknown sources. Unusual outbound sessions from the firewall's own interface addresses afterwards.
+    avoid: Patch; restrict the Authentication Portal to trusted zones and disable response pages on untrusted interfaces; disable the Authentication Portal if unused; enable Threat ID 510019 (content 9097-10022 or later; the Threat ID needs PAN-OS 11.1 or later).
+  - id: CVE-2026-0257
+    cvss: 9.1
+    year: 2026
+    kev: true
+    kevAdded: '2026-05-29'
+    added: '2026-12-12'
+    scope: device
+    title: GlobalProtect authentication-override cookie bypass — unauthorised VPN connection
+    affected: PAN-OS 10.2, 11.1, 11.2, 12.1 with a GlobalProtect portal or gateway that generates or accepts authentication-override cookies and a specific certificate configuration (Panorama, Cloud NGFW not affected)
+    fixed: 10.2.7-h34, 10.2.10-h36, 10.2.13-h21, 10.2.16-h7, 10.2.18-h6; 11.1.4-h33, 11.1.6-h32, 11.1.7-h6, 11.1.10-h25, 11.1.13-h5, 11.1.15; 11.2.4-h17, 11.2.7-h14, 11.2.10-h7, 11.2.12; 12.1.4-h6, 12.1.7
+    advisory: https://security.paloaltonetworks.com/CVE-2026-0257
+    detect: No vendor Threat ID. SYSTEM logs with subtype globalprotect showing a gateway login for a user or from a login IP (description "Login from:") never seen before, with no matching sign-in at the IdP/RADIUS server; then TRAFFIC from the GP tunnel pool to internal hosts. Compare with the Unit 42 Threat Brief IoCs.
+    avoid: Patch all portals and gateways that generate or accept the cookies; or disable "Generate/Accept cookie for authentication override" on portal and gateway, or use a new certificate dedicated to the override cookies (not the portal/gateway certificate, not shared with other features).
+  - id: CVE-2026-0322
+    cvss: 7.2
+    year: 2026
+    kev: true
+    kevAdded: '2026-10-14'
+    added: '2026-12-12'
+    scope: device
+    title: Management interface code injection — authenticated root RCE
+    affected: PAN-OS 10.2, 11.1, 11.2, 12.1, 12.2 on PA-Series, VM-Series and Panorama; no special configuration needed (Cloud NGFW, Prisma Access not affected)
+    fixed: 10.2.7-h38, 10.2.10-h41, 10.2.13-h26, 10.2.16-h11, 10.2.18-h12; 11.1.4-h37, 11.1.6-h39, 11.1.7-h11, 11.1.10-h35, 11.1.13-h15, 11.1.16-h3; 11.2.4-h22, 11.2.7-h21, 11.2.10-h15, 11.2.13-h3, 11.2.16; 12.1.4-h12, 12.1.7-h8, 12.1.10-h2; 12.2.4
+    advisory: https://security.paloaltonetworks.com/CVE-2026-0322
+    detect: TRAFFIC to the management IP from sources outside the admin jump hosts; SYSTEM logs of admin logins from unexpected source IPs. THREAT threat_id 510046 / 510047 only fire if mgmt traffic is routed through a dataplane port and decrypted (advisory steps). Compare sources with the vendor-published threat IPs in the advisory.
+    avoid: Patch (no workaround); allow the management interface only from a jump box; optionally route MGT through a DP port with decryption and enable Threat IDs 510046 / 510047 (content 9159-10287 or later).
 detections:
   - title: GlobalProtect exploitation (CVE-2024-3400)
     severity: critical
@@ -467,6 +507,20 @@ detections:
       - T1572
       - T1571
       - T1090.003
+  - title: PAN-OS exploit signatures for 2026 KEV CVEs (CVE-2026-0300 / -0322 / -0342)
+    severity: critical
+    signals:
+      - type=THREAT
+      - threat_id 510019 / 510046 / 510047 / 510056 / 510059 / 510060
+      - dst = Authentication Portal, GP or management IP
+    why: Vendor signatures for three exploited 2026 PAN-OS bugs; the existing detections only cover CVE-2024-3400 and mgmt-from-untrust. Any hit against the firewall's own addresses is an attempt on the device itself.
+    kql: |-
+      dataset="pan_logs" type="THREAT"
+      | where threat_id has_any ("510019","510046","510047","510056","510059","510060")
+      | summarize hits=count(), first=min(_time), last=max(_time) by src_ip, dst_ip, threat_id, action
+    mitre:
+      - T1190
+      - T1133
 optimizations:
   - title: Drop session-start records
     saving: 10–20 %

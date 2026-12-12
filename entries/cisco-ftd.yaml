@@ -5,9 +5,10 @@ short: Cisco FTD
 vendor: Cisco
 category: ngfw
 status: full
-updated: "2026-11-12"
+updated: '2026-12-12'
 contributors:
   - wlinde
+  - ai-cve-backlog
 aka:
   - FTD
   - Firepower Threat Defense
@@ -245,6 +246,19 @@ cves:
     fixed: Log4j 2.17.1 (server side); Talos Snort rules (e.g. SID 58722-58744 family) detect attempts
     detect: 430001 / eStreamer intrusion events with Message containing "Log4j" and InlineResult Block or Would block; follow-up outbound LDAP/RMI connection events from the targeted server.
     avoid: Patch the application; keep the intrusion policy in Block mode for the Log4j SIDs; egress-filter LDAP/RMI from servers.
+  - id: CVE-2026-20316
+    cvss: 5.3
+    year: 2026
+    kev: true
+    kevAdded: '2026-07-29'
+    added: '2026-12-12'
+    scope: device
+    title: FMC web interface static credentials — unauthenticated login as a low-privilege account (used by ransomware)
+    affected: Secure Firewall Management Center (on-prem) 7.0 and earlier, 7.2, 7.4, 7.6, 7.7 and 10.0 releases before the fixed ones, regardless of configuration; cloud-delivered FMC, FDM, ASA, FTD and SCC not affected
+    fixed: FMC 7.0.10, 7.2.12, 7.4.8, 7.6.6, 7.7.13, 10.0.2, 10.1.0
+    advisory: https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-fmc-static-cred-BET3Cjh
+    detect: The FTD's own logs only see this when FMC traffic crosses a managed FTD. Look for 430001 / eStreamer intrusion events with SID 66883 (Cisco's Snort rule for this CVE), and ConnectionEvent records with ResponderIP set to the FMC and IngressZone OUTSIDE. On the FMC itself, Cisco's IoC is a /var/tmp/license.tmp hit in `zgrep "package_info.*license" /var/log/messages*` (expert mode). Cisco notes it can be chained with other FMC flaws to elevate privileges, so check for the CVE-2026-20131 / 20079 signs listed here too.
+    avoid: Upgrade the FMC (no workaround); keep the FMC management interface off the internet and reachable only from an admin network or jump host. If you find the IoC, contact Cisco TAC.
 detections:
   - title: High-priority intrusion event not blocked
     severity: high
@@ -312,6 +326,21 @@ detections:
       | summarize conns=count() by InitiatorIP, ResponderIP, EVE_Process
     mitre:
       - T1071.001
+  - title: FMC management interface reached from outside the admin network
+    severity: critical
+    signals:
+      - EventType=ConnectionEvent
+      - ResponderIP is the FMC, IngressZone=OUTSIDE
+      - ResponderPort 443 or 22
+      - message_id=430001 with SID 66883
+    why: Three FMC CVEs are in KEV (CVE-2026-20131, CVE-2026-20079 and CVE-2026-20316), two of them with known ransomware use, and all are reached through the FMC web interface. FMC controls every managed firewall, so no outside source should ever reach it. Replace 192.0.2.10 with your FMC addresses.
+    kql: |-
+      dataset="cisco_ftd_logs"
+      | where (EventType == "ConnectionEvent" and ResponderIP == "192.0.2.10" and IngressZone == "OUTSIDE" and ResponderPort in (443, 22)) or (message_id == "430001" and SID == "66883")
+      | summarize hits=count(), first=min(_time) by InitiatorIP, SrcIP, ResponderPort, SID, AC_RuleAction, InlineResult
+    mitre:
+      - T1190
+      - T1078.001
 optimizations:
   - title: Log connections at end only
     saving: 30–50 %

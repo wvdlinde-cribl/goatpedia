@@ -5,9 +5,10 @@ short: Cisco ASA
 vendor: Cisco
 category: ngfw
 status: full
-updated: "2026-11-12"
+updated: '2026-12-12'
 contributors:
   - wlinde
+  - ai-cve-backlog
 aka:
   - Adaptive Security Appliance
   - ASA 5500-X
@@ -234,15 +235,32 @@ cves:
     affected: ASA and FTD with remote-access VPN or clientless SSL VPN and default connection profiles
     detect: Bursts of 113005 / 113015 / 716039 rejects with group DefaultWEBVPNGroup or DefaultRAGroup and many usernames from one IP; clientless sessions for unexpected users.
     avoid: Lock default groups (vpn-simultaneous-logins 0, no address pool), enforce MFA, apply the workarounds in the Cisco advisory and upgrade.
-  - id: CVE-2024-3661
-    cvss: 7.6
-    year: 2024
-    kev: false
-    scope: traffic
-    title: TunnelVision — DHCP option 121 routes leak traffic outside the remote-access VPN tunnel
-    affected: Route-based VPN clients (incl. AnyConnect / Secure Client) on attacker-controlled local networks
-    detect: Not visible on the ASA directly. Look for VPN sessions (722051) where expected traffic volume through the tunnel drops while the user is on public Wi-Fi; endpoint telemetry showing option 121 routes.
-    avoid: Use full-tunnel with local LAN access disabled and client firewall rules that block non-tunnel traffic; prefer network namespaces / per-app VPN where supported.
+  - id: CVE-2026-76418
+    cvss: 8.6
+    year: 2026
+    kev: true
+    kevAdded: '2026-10-29'
+    added: '2026-12-12'
+    scope: device
+    title: Remote Access SSL VPN tunnel DoS when secondary authentication is configured on a tunnel group
+    affected: ASA with SSL VPN (webvpn enable on an interface) reachable and secondary-authentication-server-group on DefaultWEBVPNGroup, or on any tunnel group when tunnel-group-list enable is configured; no successful login needed
+    fixed: 9.16.4.104, 9.18.4.96, 9.20.4.50, 9.22.3.200, 9.23.1.48, 9.24.1.27 / 9.24.10.1
+    advisory: https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-asaftd-tunnel-dos-s6mgkb75
+    detect: The crafted request arrives during SSL VPN connection setup, before any login succeeds, so look for a 199005 Startup begin without a preceding 199001 operator reload, shortly after 113005 / 716039 rejects or 302013 HTTPS connections to the outside interface from the same source. The advisory lists no IoCs or Snort rules. Keep the crashinfo (show crashinfo) before you upgrade.
+    avoid: Upgrade to a fixed release (check yours in the Cisco Software Checker); no workaround. As mitigations, remove secondary-authentication-server-group from the affected tunnel groups, or disable tunnel-group-list (this does not remove exposure when DefaultWEBVPNGroup uses secondary authentication).
+  - id: CVE-2026-20349
+    cvss: 8.6
+    year: 2026
+    kev: true
+    kevAdded: '2026-08-11'
+    added: '2026-12-12'
+    scope: device
+    title: Remote Access SSL VPN HTTP request error-checking flaw — unauthenticated reload through a crafted HTTP request
+    affected: ASA with SSL VPN (webvpn enable on an interface) or IKEv2 remote-access client services (crypto ikev2 enable … client-services)
+    fixed: 9.16.4.103, 9.18.4.94, 9.20.4.49, 9.22.3.26, 9.23.1.47, 9.24.1.26
+    advisory: https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-asaftd-vpn-dos-dzv4mQFF
+    detect: One unauthenticated HTTP request crashes the box, so the ASA logs only the aftermath — 199005 Startup begin without a 199001 operator reload (the Unexpected device reload detection), often after a 302013 HTTPS connection to the outside interface. The advisory links Snort rules 46897 and 59654, but the ASA has no Snort engine; you need an FTD or IPS in front to see them.
+    avoid: Upgrade to a fixed release (check yours in the Cisco Software Checker); there is no workaround.
 detections:
   - title: Remote-access VPN password spray
     severity: high
