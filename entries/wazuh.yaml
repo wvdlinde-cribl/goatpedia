@@ -4,16 +4,17 @@ short: Wazuh
 vendor: Wazuh
 category: saas
 status: full
-updated: '2026-11-12'
+updated: '2026-12-13'
 contributors:
   - wlinde
+  - ai-cve-backlog
 aka:
   - wazuh
   - Datadog integrations-core
 tags:
   - logtest
   - text
-summary: Wazuh is logged by the Datadog integrations-core package wazuh. The Pack Generator samples pool holds fixture events for 1 sourcetype. This article describes those fixtures and does not add CVE history.
+summary: Wazuh is logged by the Datadog integrations-core package wazuh. The Pack Generator samples pool holds fixture events for 1 sourcetype. This article describes those fixtures.
 sourcetypes:
   - st: wazuh
     desc: 'Datadog integrations-core fixture, 12 events. Upstream: wazuh/assets/logs/wazuh_tests.yaml'
@@ -57,7 +58,20 @@ cveWatch:
       product: Wazuh
   cpe:
     - cpe:2.3:a:wazuh:wazuh
-cves: []
+cves:
+  - id: CVE-2025-24016
+    cvss: 9.9
+    year: 2025
+    kev: true
+    kevAdded: '2025-06-10'
+    added: '2026-12-12'
+    scope: device
+    title: Remote code execution on Wazuh servers through unsafe deserialization in the DistributedAPI
+    affected: Wazuh server 4.4.0 to 4.9.0; needs access to the server API (credentials, a compromised dashboard or cluster server) or, in some configurations, a compromised agent
+    fixed: 4.9.1
+    advisory: https://github.com/wazuh/wazuh/security/advisories/GHSA-hcrc-79hj-m3qh
+    detect: 'Not visible in this fixture: the wazuh lines are alerts in message (rule.id, rule.level, agent, decoder, full_log), not server API requests. The advisory''s example is a POST to the server API on port 55000 at /security/user/authenticate/run_as with a JSON body containing "__unhandled_exc__"; look for that path and string in requests to the server API (for example in a reverse proxy in front of it), and for API logins from unexpected addresses. Use EDR on the Wazuh manager hosts for processes started by the Wazuh API or cluster daemons.'
+    avoid: Upgrade to 4.9.1 or later. Wazuh also recommends changing the default credentials during deployment and not exposing the Wazuh server API to the internet.
 detections:
   - title: Wazuh events arriving
     severity: low

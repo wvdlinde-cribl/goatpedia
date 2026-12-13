@@ -5,9 +5,10 @@ short: ActiveMQ
 vendor: Apache Software Foundation
 category: saas
 status: full
-updated: '2026-11-16'
+updated: '2026-12-13'
 contributors:
   - wlinde
+  - ai-cve-backlog
 aka:
   - ActiveMQ Classic
   - Apache ActiveMQ Classic
@@ -69,7 +70,20 @@ cveWatch:
       product: ActiveMQ
   cpe:
     - cpe:2.3:a:apache:activemq
-cves: []
+cves:
+  - id: CVE-2026-34197
+    cvss: 8.8
+    year: 2026
+    kev: true
+    kevAdded: '2026-04-16'
+    added: '2026-12-12'
+    scope: device
+    title: Authenticated remote code execution through the web console's Jolokia bridge (crafted connector URI loads remote Spring XML)
+    affected: Apache ActiveMQ Classic broker (activemq-broker, activemq-all) before 5.19.4 and 6.0.0 before 6.2.3
+    fixed: 5.19.4, 6.2.3
+    advisory: https://activemq.apache.org/security-advisories.data/CVE-2026-34197-announcement.txt
+    detect: 'The attack is an HTTP call to the web console''s Jolokia bridge at /api/jolokia/ invoking BrokerService.addNetworkConnector or addConnector (names from Apache''s announcement). The broker log here (activemq: one message per line with level, text, logger class and thread) is not documented by Apache as recording Jolokia calls, so look for those requests in the logs of a reverse proxy or WAF in front of the web console. Use EDR on the broker host for processes started by its JVM (Apache: the code runs on the broker''s JVM, e.g. through Runtime.exec()).'
+    avoid: Upgrade to 5.19.4 or 6.2.3 or later.
 detections: []
 optimizations: []
 references:

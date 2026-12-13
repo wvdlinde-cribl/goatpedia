@@ -4,9 +4,10 @@ short: FortiProxy
 vendor: Fortinet
 category: swg
 status: full
-updated: '2026-11-16'
+updated: '2026-12-13'
 contributors:
   - wlinde
+  - ai-cve-backlog
 aka:
   - Fortinet FortiProxy
 tags:
@@ -74,7 +75,33 @@ cveWatch:
       product: FortiProxy
   cpe:
     - cpe:2.3:a:fortinet:fortiproxy
-cves: []
+cves:
+  - id: CVE-2024-55591
+    cvss: 9.8
+    year: 2024
+    kev: true
+    kevAdded: '2025-01-14'
+    added: '2026-12-12'
+    scope: device
+    title: Node.js websocket authentication bypass — unauthenticated super-admin on the management interface
+    affected: FortiProxy 7.2.0–7.2.12 and 7.0.0–7.0.19 (7.6, 7.4 and 2.0 not affected); FortiOS 7.0.0–7.0.16 in the same advisory
+    fixed: FortiProxy 7.2.13, 7.0.20
+    advisory: https://fortiguard.fortinet.com/psirt/FG-IR-24-535
+    detect: 'The proxy traffic log this article describes (type="traffic") does not show it. Fortinet''s indicators are system event lines (type="event" subtype="system") on the same key-value syslog, if event logging is forwarded; the fields they carry are not in this article''s sample, so match the raw line: an admin login whose _raw contains logdesc="Admin login successful" and ui="jsconsole" with profile="super_admin", then one containing logdesc="Object attribute configured", cfgpath="system.admin" and action="Add" for a randomly named admin. Fortinet also lists attacker source addresses among the IoCs in the advisory.'
+    avoid: 'Upgrade to FortiProxy 7.2.13 or 7.0.20 or later. Fortinet''s workarounds: disable the HTTP/HTTPS administrative interface, or limit it with local-in policies to trusted address groups, and use non-standard, non-guessable admin usernames.'
+  - id: CVE-2025-24472
+    cvss: 8.1
+    year: 2025
+    kev: true
+    kevAdded: '2025-03-18'
+    added: '2026-12-12'
+    scope: device
+    title: Security Fabric (CSF) proxy request authentication bypass — super-admin privileges
+    affected: FortiProxy 7.2.0–7.2.12 and 7.0.0–7.0.19 (7.6, 7.4 and 2.0 not affected); FortiOS 7.0.0–7.0.16 in the same advisory
+    fixed: FortiProxy 7.2.13, 7.0.20
+    advisory: https://fortiguard.fortinet.com/psirt/FG-IR-24-535
+    detect: 'Same advisory and same footprint as CVE-2024-55591: forwarded system events (type="event" subtype="system") whose _raw contains ui="jsconsole", or cfgpath="system.admin" with action="Add" for a new admin. The traffic log in this article does not carry them.'
+    avoid: 'Upgrade to FortiProxy 7.2.13 or 7.0.20 or later. Workarounds as for CVE-2024-55591: disable the HTTP/HTTPS admin interface or restrict it with local-in policies, and use non-guessable admin usernames.'
 detections:
   - title: Web session was not allowed
     severity: medium
@@ -90,6 +117,21 @@ detections:
       dataset="fortinet-fortiproxy_logs"
       | where sourcetype == "fortinet_fortiproxy" and utmaction != "allow"
       | project date, time, srcip, dstip, dstport, service, policyid, action, utmaction, dstname
+  - title: Admin login through jsconsole or new admin account (CVE-2024-55591 / CVE-2025-24472)
+    severity: critical
+    signals:
+      - type=event subtype=system
+      - _raw contains ui="jsconsole
+      - _raw contains cfgpath="system.admin" and action="Add"
+    why: These are the log lines Fortinet publishes for the super-admin authentication bypass. They are system events, so they arrive only when FortiProxy event logging is forwarded to the same syslog as the traffic log. Their ui, cfgpath and logdesc fields are not in this article's sample, so the query matches the raw line.
+    kql: |-
+      dataset="fortinet-fortiproxy_logs"
+      | where sourcetype == "fortinet_fortiproxy" and type == "event" and subtype == "system"
+      | where _raw contains "ui=\"jsconsole" or (_raw contains "cfgpath=\"system.admin\"" and _raw contains "action=\"Add\"")
+      | project date, time, vd, srcip, action, _raw
+    mitre:
+      - T1190
+      - T1136.001
 optimizations:
   - title: Drop allowed browsing
     saving: most of the access volume

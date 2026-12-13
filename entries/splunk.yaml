@@ -5,9 +5,10 @@ short: Splunk
 vendor: Splunk (Cisco)
 category: pipeline
 status: full
-updated: '2026-11-16'
+updated: '2026-12-13'
 contributors:
   - wlinde
+  - ai-cve-backlog
 aka:
   - Splunk
   - Splunk Cloud Platform
@@ -89,7 +90,20 @@ cveWatch:
       product: Enterprise
   cpe:
     - cpe:2.3:a:splunk:splunk
-cves: []
+cves:
+  - id: CVE-2026-20253
+    cvss: 9.8
+    year: 2026
+    kev: true
+    kevAdded: '2026-06-18'
+    added: '2026-12-12'
+    scope: device
+    title: Unauthenticated arbitrary file creation or truncation through the PostgreSQL sidecar service endpoint
+    affected: Splunk Enterprise 10.0.0 to 10.0.6 and 10.2.0 to 10.2.3; 10.4 and 9.4 and earlier are not affected; Splunk Cloud Platform is not affected
+    fixed: 10.0.7, 10.2.4, 10.4.0
+    advisory: https://advisory.splunk.com/advisories/SVD-2026-0603
+    detect: 'Not visible in this article''s logs: splunk_alert and splunk_search are notable events and search results read out of Splunk, not the splunkd host''s own activity, and Splunk''s advisory lists no detection ("Detections: None"). Use EDR or file-integrity monitoring on the Splunk Enterprise hosts for files created or truncated by the Splunk processes, and network logs for connections to the instance from unexpected sources. Check which instances run 10.0.0–10.0.6 or 10.2.0–10.2.3.'
+    avoid: 'Upgrade to 10.0.7, 10.2.4 or 10.4.0 or later. If you cannot upgrade at once, disable the PostgreSQL sidecar: add [postgres] disabled = true to $SPLUNK_HOME/etc/system/local/server.conf and restart. Do not apply that workaround if the instance uses Edge Processor, OpAmp or SPL2 data pipelines, which it breaks.'
 detections:
   - title: Notable event from a correlation search
     severity: medium

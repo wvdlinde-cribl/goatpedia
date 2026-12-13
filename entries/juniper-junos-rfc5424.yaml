@@ -4,16 +4,17 @@ short: Rfc5424
 vendor: Juniper
 category: netinfra
 status: full
-updated: '2026-11-12'
+updated: '2026-12-13'
 contributors:
   - wlinde
+  - ai-cve-backlog
 aka:
   - juniper_junos_rfc5424
   - Splunk Connect for Syslog
 tags:
   - sc4s
   - kv
-summary: Juniper Junos Rfc5424 is logged by the Splunk Connect for Syslog package juniper_junos_rfc5424. The Pack Generator samples pool holds fixture events for 2 sourcetypes. This article describes those fixtures and does not add CVE history.
+summary: Juniper Junos Rfc5424 is logged by the Splunk Connect for Syslog package juniper_junos_rfc5424. The Pack Generator samples pool holds fixture events for 2 sourcetypes. This article describes those fixtures.
 sourcetypes:
   - st: juniper_junos_aamw_structured
     desc: 'Splunk Connect for Syslog fixture, 2 events. Upstream: tests/test_juniper_junos_rfc5424.py'
@@ -71,7 +72,20 @@ cveWatch:
       product: Junos OS
   cpe:
     - cpe:2.3:o:juniper:junos
-cves: []
+cves:
+  - id: CVE-2025-21590
+    cvss: 4.4
+    year: 2025
+    kev: true
+    kevAdded: '2025-03-13'
+    added: '2026-12-12'
+    scope: device
+    title: Kernel isolation flaw lets a local user with shell access inject arbitrary code
+    affected: Junos OS all versions before 21.2R3-S9, 21.4 before 21.4R3-S10, 22.2 before 22.2R3-S6, 22.4 before 22.4R3-S6, 23.2 before 23.2R2-S3, 23.4 before 23.4R2-S4, 24.2 before 24.2R1-S2 or 24.2R2. Not Junos OS Evolved. The attacker needs shell access; it is not exploitable from the Junos CLI.
+    fixed: 21.2R3-S9, 21.4R3-S10, 22.2R3-S6, 22.4R3-S6, 23.2R2-S3, 23.4R2-S4, 24.2R1-S2, 24.2R2, 24.4R1 and later. Some platforms are fixed only in specific releases (SRX300 Series, SRX550HM, EX4300, EX4600, ACX, MX104; see the advisory); where that release is 21.2R3-S9, use 21.2R3-S9.21, since 21.2R3-S9.20 did not fix them completely.
+    advisory: https://supportportal.juniper.net/s/article/2025-03-Out-of-Cycle-Security-Bulletin-Junos-OS-A-local-attacker-with-shell-access-can-execute-arbitrary-code-CVE-2025-21590?language=en_US
+    detect: These streams carry only Advanced Anti-Malware and SecIntel verdicts on transit traffic (juniper_junos_aamw_structured AAMW_ACTION_LOG, juniper_junos_secintel_structured SECINTEL_ACTION_LOG), so they cannot show shell access or code injection on the device, and Juniper publishes no log string for it. Use the device system log (shell logins by unexpected users; a device whose syslog goes quiet, since the Mandiant report linked from JSA93446 shows the backdoor disabling logging) and run the Juniper Malware Removal Tool (JMRT) Quick Scan and Integrity Check, as that report recommends.
+    avoid: 'Upgrade to a fixed release. Juniper''s workaround until then: restrict shell access to trusted users only.'
 detections:
   - title: Juniper Junos Rfc5424 events arriving
     severity: low

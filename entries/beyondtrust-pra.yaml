@@ -4,9 +4,10 @@ short: BT PRA
 vendor: BeyondTrust
 category: saas
 status: full
-updated: '2026-11-16'
+updated: '2026-12-13'
 contributors:
   - wlinde
+  - ai-cve-backlog
 aka:
   - Privileged Remote Access
   - Bomgar Privileged Access
@@ -81,7 +82,46 @@ cveWatch:
       product: Privileged Remote Access
   cpe:
     - cpe:2.3:a:beyondtrust:privileged_remote_access
-cves: []
+cves:
+  - id: CVE-2026-1731
+    cvss: 9.8
+    year: 2026
+    kev: true
+    kevAdded: '2026-02-13'
+    added: '2026-12-12'
+    scope: device
+    title: Pre-authentication OS command injection — remote code execution as the site user
+    affected: Privileged Remote Access 24.3.4 and earlier; Remote Support 25.3.1 and earlier
+    fixed: Privileged Remote Access 25.1 and later, or patch BT26-02-PRA (PRA 22.1 to 24.x); Remote Support 25.3.2 and later, or patch BT26-02-RS (RS 21.3 to 25.3.1)
+    advisory: https://www.beyondtrust.com/trust-center/security-advisories/bt26-02
+    detect: The access session reports in beyondtrust_pra_access_session only cover sessions the appliance brokers; the injected commands run on the appliance outside any session, so these records cannot show the attack. Look at network traffic to and from the appliance (firewall in front of it) for crafted requests from unknown sources and for new outbound connections from the appliance. Afterwards, Session Start records (event_type) with an unknown performed_by.username or performed_by.public_ip, or to destination.hostname values that user never reaches, are the trace these reports carry.
+    avoid: Apply patch BT26-02-PRA (or BT26-02-RS for Remote Support), or upgrade to a fixed version; PRA older than 22.1 must be upgraded before the patch can be applied. Self-hosted sites not subscribed to automatic updates must apply it manually in the /appliance interface. BeyondTrust asks customers whose internet-exposed instance was still unpatched on 9 February 2026 to open a Severity 1 support ticket citing BT26-02, and CISA asks to check all internet-accessible affected BeyondTrust products for signs of compromise.
+  - id: CVE-2024-12356
+    cvss: 9.8
+    year: 2024
+    kev: true
+    kevAdded: '2024-12-19'
+    added: '2026-12-12'
+    scope: device
+    title: Unauthenticated command injection — commands run as the site user
+    affected: Privileged Remote Access 24.3.1 and earlier; Remote Support 24.3.1 and earlier
+    fixed: Patch BT24-10-ONPREM1 or BT24-10-ONPREM2, depending on version (available for 22.1.x and later)
+    advisory: https://www.beyondtrust.com/trust-center/security-advisories/bt24-10
+    detect: Not visible in beyondtrust_pra_access_session, which records brokered sessions only. Use the firewall or proxy in front of the appliance for requests from unknown sources and outbound connections the appliance does not normally make; then review Session Start records for an unexpected performed_by.username, performed_by.public_ip or destination.hostname.
+    avoid: Apply the BT24-10 patch; self-hosted sites not subscribed to automatic updates apply it in the /appliance interface, and versions older than 22.1 must be upgraded first.
+  - id: CVE-2024-12686
+    cvss: 7.2
+    year: 2024
+    kev: true
+    kevAdded: '2025-01-13'
+    added: '2026-12-12'
+    scope: device
+    title: Command injection by an administrator through a malicious file upload
+    affected: Privileged Remote Access 24.3.1 and earlier; Remote Support 24.3.1 and earlier
+    fixed: Patch BT24-11-ONPREM1 to BT24-11-ONPREM7, depending on version (available for 22.1.x and later)
+    advisory: https://www.beyondtrust.com/trust-center/security-advisories/bt24-11
+    detect: The upload is an administrative action, not a session, so it is not in beyondtrust_pra_access_session. The appliance's own syslog of administrative events (not collected here) is where admin actions show; look for admin activity from unexpected accounts or source addresses, and for outbound connections from the appliance.
+    avoid: Apply the BT24-11 patch through the /appliance interface (versions older than 22.1 must be upgraded first); CISA says to discontinue use of the product if mitigations are unavailable.
 detections:
   - title: Files transferred in a privileged session
     severity: medium

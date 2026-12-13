@@ -4,9 +4,10 @@ short: FortiManager
 vendor: Fortinet
 category: saas
 status: full
-updated: '2026-11-16'
+updated: '2026-12-13'
 contributors:
   - wlinde
+  - ai-cve-backlog
 aka:
   - Fortinet FortiManager
   - FortiManager Cloud
@@ -72,7 +73,20 @@ cveWatch:
       product: FortiManager
   cpe:
     - cpe:2.3:a:fortinet:fortimanager
-cves: []
+cves:
+  - id: CVE-2026-147577
+    cvss: 9.8
+    year: 2026
+    kev: true
+    kevAdded: '2026-12-10'
+    added: '2026-12-12'
+    scope: device
+    title: Administrative interface authentication bypass — unauthenticated code or command execution
+    affected: FortiManager and FortiManager Cloud 8.0.1–8.0.2 and 7.6.8; FortiAnalyzer and FortiAnalyzer Cloud the same versions
+    fixed: 8.0.3, 7.6.9
+    advisory: https://fortiguard.fortinet.com/psirt/FG-IR-26-290
+    detect: In the fortinet_fortimanager system events, look for login events (operation="login") and the changes that follow, with userfrom or the address in msg matching the attacker addresses among the IoCs in the advisory, or any source that is not an admin workstation. Fortinet's other indicator, the file /tmp/a_auth_keys.bak, is only on the box — check it with diagnose system filesystem list tmp.
+    avoid: 'Upgrade to 8.0.3 or 7.6.9 or later. Fortinet''s workarounds: local-in policies that accept HTTPS (dport 443) only from admin addresses, trusted hosts set for every administrator (one unrestricted admin leaves the unit exposed), or disable the HTTP/HTTPS administrative interface.'
 detections:
   - title: Super_User signed in
     severity: medium

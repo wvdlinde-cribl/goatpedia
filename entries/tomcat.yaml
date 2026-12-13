@@ -5,9 +5,10 @@ short: Tomcat
 vendor: Apache Software Foundation
 category: web
 status: full
-updated: '2026-11-16'
+updated: '2026-12-13'
 contributors:
   - wlinde
+  - ai-cve-backlog
 aka:
   - Apache Tomcat
   - Tomcat
@@ -69,7 +70,33 @@ cveWatch:
       product: Tomcat
   cpe:
     - cpe:2.3:a:apache:tomcat
-cves: []
+cves:
+  - id: CVE-2025-24813
+    cvss: 9.8
+    year: 2025
+    kev: true
+    kevAdded: '2025-04-01'
+    added: '2026-12-12'
+    scope: device
+    title: Partial PUT to a write-enabled default servlet leads to file disclosure, content injection or remote code execution
+    affected: Tomcat 11.0.0-M1 to 11.0.2, 10.1.0-M1 to 10.1.34, 9.0.0.M1 to 9.0.98 (EOL 8.5.0 to 8.5.100 also known affected). Only when writes are enabled for the default servlet (disabled by default); RCE also needs file-based session persistence in the default location and a deserialization-usable library
+    fixed: 11.0.3, 10.1.35, 9.0.99
+    advisory: https://tomcat.apache.org/security-9.html
+    detect: 'tomcat: the whole access line is message, and in this stream''s pipe-separated format it carries the client address, time, URL and user agent but not clearly the HTTP method. If your access pattern includes the method, look for PUT requests that succeeded, since default-servlet writes are disabled by default. The Content-Range header that marks a partial PUT is not in this line — use the reverse proxy or WAF in front of Tomcat for it.'
+    avoid: Upgrade to 11.0.3, 10.1.35 or 9.0.99 or later. The attack needs writes enabled for the default servlet, which is disabled by default.
+  - id: CVE-2026-34486
+    cvss: 7.5
+    year: 2026
+    kev: true
+    kevAdded: '2026-08-04'
+    added: '2026-12-12'
+    scope: device
+    title: Cluster EncryptInterceptor can be bypassed (error in the CVE-2026-29146 fix)
+    affected: Tomcat 11.0.20, 10.1.53 and 9.0.116 with clustering using the EncryptInterceptor
+    fixed: 11.0.21, 10.1.54, 9.0.117
+    advisory: https://tomcat.apache.org/security-11.html
+    detect: 'Not visible in this stream: the tomcat access line records HTTP requests, while the EncryptInterceptor protects cluster (Tribes) messages between Tomcat nodes, and Apache documents no log message for the bypass. Inventory nodes on the three affected versions and watch cluster-port traffic from non-members in firewall or flow logs. CISA''s KEV entry says it can be chained with CVE-2025-24813.'
+    avoid: Upgrade to 11.0.21, 10.1.54 or 9.0.117 or later.
 detections: []
 optimizations: []
 references:

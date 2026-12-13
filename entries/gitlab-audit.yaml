@@ -12,9 +12,10 @@ aka:
 vendor: GitLab
 category: devops
 status: full
-updated: "2026-11-12"
+updated: '2026-12-13'
 contributors:
   - wlinde
+  - ai-cve-backlog
 tags:
   - devops
   - source-code
@@ -308,6 +309,32 @@ cves:
     fixed: ruby-saml 1.12.3 / 1.17.0; GitLab 16.11.10, 17.0.8, 17.1.8, 17.2.7, 17.3.3
     detect: SAML sign-ins for a user with no matching IdP sign-in event (correlate with Okta / Entra logs); sign-ins for admins via SAML from new IPs followed by token creation.
     avoid: Patch; require 2FA on top of SSO for admins; correlate SP sign-ins with IdP logs.
+  - id: CVE-2021-22175
+    cvss: 9.8
+    year: 2021
+    kev: true
+    kevAdded: '2026-02-18'
+    added: '2026-12-12'
+    scope: device
+    title: Unauthenticated server-side request forgery via the CI Lint API
+    affected: GitLab CE/EE 10.5 before 13.6.7, 13.7 before 13.7.7, 13.8 before 13.8.4, when requests to the internal network for webhooks are enabled (exploitable even with registration disabled)
+    fixed: 13.6.7, 13.7.7, 13.8.4
+    advisory: https://gitlab.com/gitlab-org/cves/-/blob/master/2021/CVE-2021-22175.json
+    detect: 'Not an audit event. In gitlab_api, look for requests whose path is a CI Lint API endpoint (/api/v4/ci/lint or /api/v4/projects/:id/ci/lint, both named in GitLab''s issue 294178) from remote_ip addresses that are not your CI users or tooling; GitLab''s proof of concept POSTs CI content with an include: remote URL pointing at internal addresses. The internal requests GitLab then makes are not in these logs — use egress firewall or proxy logs from the GitLab host to internal services.'
+    avoid: Upgrade to 13.6.7, 13.7.7 or 13.8.4 or later. The flaw is only exploitable when requests to the internal network for webhooks are enabled.
+  - id: CVE-2021-39935
+    cvss: 7.5
+    year: 2021
+    kev: true
+    kevAdded: '2026-02-03'
+    added: '2026-12-12'
+    scope: device
+    title: Unauthenticated server-side request forgery via the CI Lint API (incomplete fix of CVE-2021-22175)
+    affected: GitLab CE/EE 10.5 before 14.3.6, 14.4 before 14.4.4, 14.5 before 14.5.2
+    fixed: 14.3.6, 14.4.4, 14.5.2
+    advisory: https://gitlab.com/gitlab-org/cves/-/blob/master/2021/CVE-2021-39935.json
+    detect: 'Same as CVE-2021-22175: gitlab_api requests to the CI Lint API endpoints (GitLab issue 346187; paths as in issue 294178) from remote_ip addresses that are not your users; check method, status and ua. The server-side requests it triggers show only in egress firewall or proxy logs from the GitLab host.'
+    avoid: Upgrade to 14.3.6, 14.4.4 or 14.5.2 or later.
 detections:
   - title: New instance administrator
     severity: critical
@@ -390,6 +417,19 @@ detections:
     mitre:
       - T1562.008
       - T1530
+  - title: CI Lint API called from unfamiliar addresses (CI Lint SSRF, CVE-2021-22175 / CVE-2021-39935)
+    severity: medium
+    signals:
+      - sourcetype=gitlab_api
+      - path ends with /ci/lint
+      - remote_ip not a known CI user or runner
+    why: Both CISA KEV SSRF bugs are reached through the CI Lint API without authentication. The endpoint is normally called by a few developers and tools, so new source addresses hitting it are worth checking, especially on versions below the fixed releases.
+    kql: |
+      dataset="gitlab_audit" sourcetype="gitlab_api" path endswith "/ci/lint"
+      | summarize calls=count(), first=min(_time), last=max(_time) by remote_ip, method, status, ua
+    mitre:
+      - T1190
+      - T1090
 optimizations:
   - title: Deduplicate repeated deliveries
     saving: 1–10 %

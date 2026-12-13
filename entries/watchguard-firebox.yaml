@@ -5,9 +5,10 @@ short: Firebox
 vendor: WatchGuard
 category: saas
 status: full
-updated: '2026-11-16'
+updated: '2026-12-13'
 contributors:
   - wlinde
+  - ai-cve-backlog
 aka:
   - Firebox
   - WatchGuard firewall
@@ -66,7 +67,33 @@ cveWatch:
       product: Firebox
   cpe:
     - cpe:2.3:o:watchguard:fireware
-cves: []
+cves:
+  - id: CVE-2025-14733
+    cvss: 9.3
+    year: 2025
+    kev: true
+    kevAdded: '2025-12-19'
+    added: '2026-12-12'
+    scope: device
+    title: iked IKEv2 out-of-bounds write allows unauthenticated remote code execution (exploited, configuration exfiltrated)
+    affected: Fireware OS 2025.1 to before 2025.1.4, 12.0 to before 12.11.6, 11.10.2 to 11.12.4+541730; T15/T35 12.0 to before 12.5.15; FIPS 12.0 to before 12.3.1+728352. Mobile user VPN with IKEv2, or branch office VPN with IKEv2 to a dynamic gateway peer (a box that once had either may still be vulnerable if a static-peer branch office VPN remains).
+    fixed: Fireware OS 2025.1.4, 12.11.6, 12.5.15 (T15/T35), 12.3.1+728352 (FIPS); no fix listed for 11.x
+    advisory: https://www.watchguard.com/wgrd-psirt/advisory/wgsa-2025-00027
+    detect: 'In watchguard_firebox message, if iked logs are sent to syslog: at the default error level, "Received peer certificate chain is longer than 8. Reject this certificate chain" (medium indicator); at info level, an "IKE_AUTH request" line with CERT(sz=…) above 2000 bytes (strong indicator). An iked hang that stops VPN negotiations and re-keys is a strong indicator; an iked crash and fault report a weak one. In traffic lines (msg_id 3000-0148), outbound connections to the IPs WatchGuard lists in the advisory are a strong sign of compromise, inbound from them a sign of recon or exploit attempts.'
+    avoid: 'Upgrade to a fixed Fireware OS. If threat actor activity is confirmed, rotate all locally stored secrets (WatchGuard''s "Best Practices to Rotate Shared Secrets Stored on the Firebox"). Temporary workaround only for boxes with branch office VPNs to static peers alone: follow WatchGuard''s "Secure Access to Branch Office VPNs that Use IPSec and IKEv2".'
+  - id: CVE-2025-9242
+    cvss: 9.3
+    year: 2025
+    kev: true
+    kevAdded: '2025-11-12'
+    added: '2026-12-12'
+    scope: device
+    title: iked IKEv2 out-of-bounds write allows unauthenticated remote code execution
+    affected: Fireware OS 2025.0 to before 2025.1.1, 12.0 to before 12.11.4, 11.0 to 11.12.4+541730; T15/T35 12.0 to before 12.5.13; FIPS 12.0 to before 12.3.1+722811. Mobile user VPN with IKEv2, or branch office VPN with IKEv2 to a dynamic gateway peer (a box that once had either may still be vulnerable if a static-peer branch office VPN remains).
+    fixed: Fireware OS 2025.1.1, 12.11.4, 12.5.13 (T15/T35), 12.3.1+722811 (FIPS); no fix listed for 11.x
+    advisory: https://www.watchguard.com/wgrd-psirt/advisory/wgsa-2025-00015
+    detect: 'In watchguard_firebox message, with iked diagnostic logging at Info and sent to syslog: an "IKE_AUTH request" line whose IDi(sz=…) payload is above 100 bytes is a strong indicator of attack. An iked hang that stops VPN negotiations and re-keys is a strong indicator; an iked crash and fault report a weak one.'
+    avoid: 'Upgrade to a fixed Fireware OS. Temporary workaround only for boxes with branch office VPNs to static peers alone: follow WatchGuard''s "Secure Access to Branch Office VPNs that Use IPSec and IKEv2".'
 detections:
   - title: Firewall denied the connection
     severity: medium
@@ -77,6 +104,19 @@ detections:
       dataset="watchguard-firebox_logs"
       | where sourcetype == "watchguard_firebox" and message has "Deny"
       | project message
+  - title: iked IKE_AUTH exploit indicators (CVE-2025-9242, CVE-2025-14733)
+    severity: high
+    signals:
+      - message
+    why: 'WatchGuard''s indicators of attack for the two exploited iked flaws: an IKE_AUTH request with IDi above 100 bytes or CERT above 2000 bytes (iked logging at info), or "peer certificate chain is longer than 8" (default error level). Needs iked logs sent to syslog.'
+    kql: |
+      dataset="watchguard-firebox_logs"
+      | where sourcetype == "watchguard_firebox" and message has "iked"
+      | extend idi=toint(extract(@"IDi\(sz=(\d+)\)", 1, message)), cert=toint(extract(@"CERT\(sz=(\d+)\)", 1, message))
+      | where message has "peer certificate chain is longer than 8" or idi > 100 or cert > 2000
+      | project message
+    mitre:
+      - T1190
 optimizations:
   - title: Drop allowed traffic
     saving: most of the traffic-log volume

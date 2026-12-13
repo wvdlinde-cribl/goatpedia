@@ -4,9 +4,10 @@ short: NetScreen
 vendor: Juniper Networks
 category: saas
 status: full
-updated: '2026-11-16'
+updated: '2026-12-13'
 contributors:
   - wlinde
+  - ai-cve-backlog
 aka:
   - ScreenOS
   - Juniper NetScreen
@@ -65,7 +66,20 @@ cveWatch:
       product: ScreenOS
   cpe:
     - cpe:2.3:o:juniper:screenos
-cves: []
+cves:
+  - id: CVE-2015-7755
+    cvss: 9.8
+    year: 2015
+    kev: true
+    kevAdded: '2025-10-02'
+    added: '2026-12-12'
+    scope: device
+    title: Unauthorised remote administrative access over SSH or Telnet with a publicly revealed password
+    affected: ScreenOS 6.3.0r17 through 6.3.0r20 (per Juniper; no other ScreenOS versions or Juniper products)
+    fixed: 6.3.0r21 and later; respun 6.3.0r17b, 6.3.0r18b and 6.3.0r19b
+    advisory: https://supportportal.juniper.net/s/article/2015-12-Out-of-Cycle-Security-Bulletin-ScreenOS-Multiple-Security-issues-with-ScreenOS-CVE-2015-7755-CVE-2015-7756
+    detect: 'In juniper_netscreen, Juniper''s published sign is a login logged as the user "system" followed by password authentication for another admin name: message "system warn 00515 Admin user system has logged on via SSH from …" then "00528 SSH: Password authentication successful for admin user ''<name>''". Juniper warns a skilled attacker would likely remove these entries from the local log, so a syslog copy off the box is what keeps them.'
+    avoid: 'Upgrade to 6.3.0r21 or a respun "b" build. Juniper''s mitigation: restrict management access to trusted management networks and hosts only (the attack works only from where a legitimate management login is permitted).'
 detections:
   - title: Alarm log was overwritten
     severity: medium
@@ -78,6 +92,18 @@ detections:
       | project message
     mitre:
       - T1562
+  - title: ScreenOS admin login as "system" (CVE-2015-7755)
+    severity: critical
+    signals:
+      - message
+    why: Juniper's JSA10713 says exploitation of CVE-2015-7755 leaves a 00515 line where the admin user is "system", followed by a 00528 password authentication for another admin name. A normal login names the real admin in both lines.
+    kql: |
+      dataset="juniper-netscreen_logs"
+      | where sourcetype == "juniper_netscreen" and message has "Admin user system has logged on"
+      | project message
+    mitre:
+      - T1078
+      - T1133
 optimizations: []
 references:
   - title: Juniper documentation

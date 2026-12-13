@@ -11,9 +11,10 @@ aka:
 vendor: Sophos
 category: ngfw
 status: full
-updated: "2026-11-12"
+updated: '2026-12-13'
 contributors:
   - wlinde
+  - ai-cve-backlog
 tags:
   - firewall
   - ips
@@ -187,6 +188,8 @@ cveWatch:
       product: Firewall
   cpe:
     - cpe:2.3:o:sophos:sfos
+  ignore:
+    - CVE-2020-29574
 cves:
   - id: CVE-2022-1040
     cvss: 9.8
@@ -252,6 +255,19 @@ cves:
     fixed: Log4j 2.16.0+ (2.17.1 recommended); Sophos IPS signatures for detection
     detect: IDP records with signature_msg containing "Log4j" toward DMZ servers; then outbound LDAP / RMI (ports 389, 1389, 1099) firewall-rule records from those servers.
     avoid: Patch Log4j; set the Log4j signatures to Drop; deny server egress except to known destinations.
+  - id: CVE-2020-15069
+    cvss: 9.8
+    year: 2020
+    kev: true
+    kevAdded: '2025-02-06'
+    added: '2026-12-12'
+    scope: device
+    title: User Portal HTTP/S bookmark buffer overflow allows remote code execution
+    affected: XG Firewall v17.5 MR12 and earlier (SFOS v17.x) with the User Portal exposed on the WAN; v18 not affected
+    fixed: Hotfix HF062020.1 for all v17.x firewalls (removes the HTTP/S bookmark feature); v18
+    advisory: https://community.sophos.com/b/security-blog/posts/advisory-buffer-overflow-vulnerability-in-user-portal
+    detect: 'The overflow itself is not logged. In sophos_xg, look for the exposure and the after-effects: log_type Firewall / log_component "Firewall Rule" records with src_zone_type WAN reaching the User Portal; Event authentication records (log_component "My Account Authentication") with status Successful from public src_ip; admin or local-user changes afterwards.'
+    avoid: Make sure hotfix HF062020.1 is installed (enable automatic hotfix installation) and upgrade to SFOS v18. Sophos also advises resetting device administrator accounts and passwords for all local user accounts, and disabling User Portal access on the WAN unless necessary.
 detections:
   - title: VPN / User Portal password spray
     severity: high

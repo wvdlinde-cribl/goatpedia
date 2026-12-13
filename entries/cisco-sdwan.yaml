@@ -12,9 +12,10 @@ aka:
 vendor: Cisco
 category: netinfra
 status: full
-updated: "2026-11-12"
+updated: '2026-12-13'
 contributors:
   - wlinde
+  - ai-cve-backlog
 tags:
   - sd-wan
   - viptela
@@ -207,15 +208,58 @@ cves:
     fixed: 20.6.3, 20.7.2, 20.8.1 (18.4, 19.2, 20.3 — migrate)
     detect: Root shell activity or unexpected vshell/CLI commands after a vmanage-admin or netadmin login in auth.log; new local users; config changes outside change windows.
     avoid: Upgrade off end-of-maintenance trains; limit who has CLI/netadmin; forward auth.log off-box.
-  - id: CVE-2024-3596
-    cvss: 9
-    year: 2024
-    kev: false
-    scope: traffic
-    title: Blast-RADIUS — forged RADIUS responses (protocol flaw in the AAA the fabric relies on)
-    affected: RADIUS over UDP using MD5 Response Authenticator without Message-Authenticator — SD-WAN admin AAA and 802.1X on edges
-    detect: Admin logins accepted via RADIUS for users with no matching IdP/RADIUS server record; RADIUS round-trip times far above baseline.
-    avoid: Require Message-Authenticator on server and clients, move RADIUS to TLS (RadSec) or over IPsec, prefer TACACS+ for device admin.
+  - id: CVE-2026-20128
+    cvss: 7.5
+    year: 2026
+    kev: true
+    kevAdded: '2026-04-20'
+    added: '2026-12-12'
+    scope: device
+    title: SD-WAN Manager Data Collection Agent password file readable over HTTP — DCA user access to other systems
+    affected: Catalyst SD-WAN Manager releases before 20.18 (20.18 and later not affected)
+    fixed: 20.9.8.2, 20.12.5.3 / 20.12.6.1, 20.15.4.2 (20.10, 20.11 → 20.12.6.1; 20.13, 20.14 → 20.15.4.2; 20.16 → 20.18.2.1; earlier than 20.9 → migrate)
+    advisory: https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-sdwan-authbp-qwCX8D4v
+    detect: cisco_sdwan_access (serviceproxy-access.log) lines whose path is /reports/data/opt/data/containers/config/data-collection-agent/.dca. Cisco notes that legitimate DCA administration also calls it, so compare the time and x_forwarded_for with known administrator activity; Cisco's example also carries user_agent python-requests.
+    avoid: Upgrade to a fixed release (or to 20.18). Cisco lists no workaround; its hardening advice is to keep the Manager off the internet and allow only trusted hosts.
+  - id: CVE-2026-20122
+    cvss: 5.4
+    year: 2026
+    kev: true
+    kevAdded: '2026-04-20'
+    added: '2026-12-12'
+    scope: device
+    title: SD-WAN Manager Smart Licensing API file overwrite — read-only API user plants a web shell and gains vmanage privileges
+    affected: Catalyst SD-WAN Manager, all releases before the fixed builds; needs valid read-only credentials with API access
+    fixed: 20.9.8.2, 20.12.5.3 / 20.12.6.1, 20.15.4.2, 20.18.2.1 (20.10, 20.11 → 20.12.6.1; 20.13, 20.14 → 20.15.4.2; 20.16 → 20.18.2.1; earlier than 20.9 → migrate)
+    advisory: https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-sdwan-authbp-qwCX8D4v
+    detect: cisco_sdwan_access lines with method POST and path /dataservice/smartLicensing/uploadAck from an x_forwarded_for that is not an administrator's laptop (legitimate licence updates use it too). Any request to /cmd.gz/cmd.jsp is a compromise indicator — that endpoint does not exist on a clean Manager and is added by the public proof of concept (Cisco notes the file name can differ). The traversal file names (../../var/lib/wildfly/standalone/deployments/...war) appear in vmanage-server.log, which this article does not collect.
+    avoid: Upgrade to a fixed release. Cisco lists no workaround; review which accounts have read-only API access and keep the Manager API off the internet.
+  - id: CVE-2026-20262
+    cvss: 6.5
+    year: 2026
+    kev: true
+    kevAdded: '2026-06-15'
+    added: '2026-12-12'
+    scope: device
+    title: SD-WAN Manager web UI file upload path traversal — any file written, later used to reach root
+    affected: Catalyst SD-WAN Manager, all deployment types (on-prem, Cloud-Pro, Cisco-managed cloud, FedRAMP); needs credentials with at least write access
+    fixed: 20.9.9.2, 20.12.7.2, 20.15.4.5, 20.15.5.3, 20.18.3.1, 26.1.1.2
+    advisory: https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-sdwan-arbfw-c2rZvQ
+    detect: 'The upload shows in vmanage-server.log ("uploaded Remote Access Anyconnect profile file: ../../../../var/lib/wildfly/standalone/deployments/<name>.war") and the deployment in vmanage-appserver.log (WFLYSRV0010: Deployed "<name>.war") — neither is collected by this article. What cisco_sdwan_access can show is the follow-on: POST requests to a path under a new WAR name, such as /<name>/index.jsp, that the Manager never served before. Cisco says these may also occur in normal operation, so assess them against normal activity.'
+    avoid: Upgrade to a fixed release. Cisco lists no workaround.
+  - id: CVE-2026-20245
+    cvss: 7.8
+    year: 2026
+    kev: true
+    kevAdded: '2026-06-09'
+    added: '2026-12-12'
+    scope: device
+    title: CLI command injection through an uploaded file — netadmin to root on Controller, Manager and Validator
+    affected: Catalyst SD-WAN Controller, Manager and Validator, all deployment types; needs netadmin, gained with valid credentials or through CVE-2026-20127 / CVE-2026-20182
+    fixed: 20.9.9.2, 20.12.7.2, 20.15.4.5, 20.15.5.3, 20.18.3.1, 26.1.1.2
+    advisory: https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-sdwan-privesc-4uxFrdzx
+    detect: 'Cisco''s indicators are vScript lines in /var/log/scripts.log (for example vconfd_script_upload_tenant_list.sh -cli path /home/admin/<file>.csv), which this article does not collect and which look the same for legitimate use. What the article''s logs show is the access needed first: cisco_sdwan_syslog sshd "Accepted publickey for vmanage-admin" from a non-system IP and rogue control-connection-state-change peers (see CVE-2026-20127). Cisco has seen exploitation push configuration to edge devices, so also check edge configurations.'
+    avoid: Upgrade to a fixed release; run request admin-tech on every control component before upgrading to keep evidence. Cisco's Live Protect shield gives temporary partial protection only. If compromise is confirmed, upgrading alone does not fix it — follow Cisco TAC's remediation.
 detections:
   - title: Rogue control-plane peer (CVE-2026-20127 / CVE-2026-20182)
     severity: critical
@@ -287,6 +331,21 @@ detections:
       | where attempts > 20
     mitre:
       - T1110
+  - title: Exploit paths in SD-WAN Manager access log (CVE-2026-20128 / CVE-2026-20122)
+    severity: high
+    signals:
+      - path contains /data-collection-agent/.dca
+      - POST /dataservice/smartLicensing/uploadAck
+      - any request to /cmd.gz/
+    why: These are the serviceproxy-access.log paths Cisco publishes as indicators. The .dca file and uploadAck also have legitimate admin use, so compare x_forwarded_for with administrator addresses; /cmd.gz/cmd.jsp never exists on a clean Manager.
+    kql: |-
+      dataset="cisco_sdwan" sourcetype="cisco_sdwan_access"
+      | where path contains "/data-collection-agent/.dca" or path startswith "/dataservice/smartLicensing/uploadAck" or path startswith "/cmd.gz/"
+      | summarize hits=count(), codes=make_set(response_code), first=min(_time), last=max(_time) by x_forwarded_for, method, path, user_agent
+    mitre:
+      - T1190
+      - T1552.001
+      - T1505.003
 optimizations:
   - title: Drop static asset requests from the access log
     saving: 20–40 % of access log

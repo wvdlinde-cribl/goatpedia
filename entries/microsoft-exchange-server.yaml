@@ -5,9 +5,10 @@ short: Exchange
 vendor: Microsoft
 category: email
 status: full
-updated: '2026-11-16'
+updated: '2026-12-13'
 contributors:
   - wlinde
+  - ai-cve-backlog
 aka:
   - Exchange
   - Exchange on-premises
@@ -97,7 +98,34 @@ cveWatch:
       product: Exchange Server
   cpe:
     - cpe:2.3:a:microsoft:exchange_server
-cves: []
+  ignore:
+    - CVE-2026-33824
+cves:
+  - id: CVE-2026-145693
+    cvss: 9.3
+    year: 2026
+    kev: true
+    kevAdded: '2026-12-07'
+    added: '2026-12-12'
+    scope: device
+    title: Outlook on the web cross-site scripting — a crafted email runs script in the reader's session to read or send mail as them
+    affected: Exchange Server Subscription Edition at any update level. Exchange 2016 and 2019 are out of support and, per Microsoft, should be considered permanently vulnerable. Exchange Online is not affected
+    advisory: https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-145693
+    detect: The script runs in the user's browser when the message is viewed in OWA, so this article's transport and protocol logs cannot show the exploit. Message tracking (microsoft_exchange_server_messagetracking) records each message's sender, recipients, subject and delivery events, so once a malicious message is identified it shows every mailbox it reached and when. Mail later sent as those users also appears in message tracking and the SMTP protocol log (microsoft_exchange_server_smtp). Verify the mitigation with the Exchange Health Checker, or check that the IIS outbound rule adding the CSP header to OWA exists.
+    avoid: 'Microsoft has released an emergency mitigation, not a permanent fix: use the Exchange Emergency Mitigation (EM) Service (enabled by default; it needs SE updated to June 2026 or later) and verify with the Exchange Health Checker, or, where the EM Service cannot be used (for example disconnected servers), apply it with the Exchange on-premises Mitigation Tool (EOMT) as the advisory''s mitigation instructions describe. Servers that still have the CVE-2026-42897 mitigation applied are already mitigated. The mitigation uses Content Security Policy and does not protect OWA in Internet Explorer or Edge IE mode. If you install SE CU1 you must then install the December 2026 security update. Install the permanent update when Microsoft releases it.'
+  - id: CVE-2023-21529
+    cvss: 8.8
+    year: 2023
+    kev: true
+    kevAdded: '2026-04-13'
+    added: '2026-12-12'
+    scope: device
+    title: Deserialization of untrusted data — remote code execution by an authenticated user
+    affected: Exchange Server 2013 CU23, 2016 CU23, 2019 CU11 and CU12
+    fixed: February 14, 2023 security update (KB5023038)
+    advisory: https://msrc.microsoft.com/update-guide/vulnerability/CVE-2023-21529
+    detect: An authenticated attacker triggers code in the server account's context through a network call (MSRC); that call does not pass through SMTP, IMAP4 or POP3, so this article's message tracking, SMTP and IMAP4/POP3 logs do not show it. Look instead at the IIS logs of the Exchange server (iis article) and EDR on the server.
+    avoid: Install the February 2023 Exchange security update (KB5023038) (Exchange 2013 CU23, 2016 CU23, 2019 CU11 or CU12).
 detections: []
 optimizations: []
 references:

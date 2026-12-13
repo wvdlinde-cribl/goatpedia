@@ -4,9 +4,10 @@ short: Grafana
 vendor: Grafana Labs
 category: saas
 status: full
-updated: '2026-11-16'
+updated: '2026-12-13'
 contributors:
   - wlinde
+  - ai-cve-backlog
 aka:
   - Grafana OSS
   - Grafana Enterprise
@@ -72,7 +73,20 @@ cveWatch:
       product: Grafana
   cpe:
     - cpe:2.3:a:grafana:grafana
-cves: []
+cves:
+  - id: CVE-2021-43798
+    cvss: 7.5
+    year: 2021
+    kev: true
+    kevAdded: '2025-10-09'
+    added: '2026-12-12'
+    scope: device
+    title: Unauthenticated path traversal through plugin asset URLs reads local files
+    affected: Grafana 8.0.0-beta1 to 8.3.0 (Grafana Cloud was never affected)
+    fixed: 8.0.7, 8.1.8, 8.2.7, 8.3.1
+    advisory: https://github.com/grafana/grafana/security/advisories/GHSA-8pjx-jj86-j47p
+    detect: The vulnerable path is /public/plugins/<plugin-id>/ followed by traversal, and every instance ships plugins (alertlist, graph, mysql, prometheus and others) that make it reachable. The grafana server log in this article (level, logger, msg) is not documented by Grafana as recording these static requests, so look for /public/plugins/ URLs containing ../ in the reverse proxy or web access logs. In the grafana stream, the "Starting Grafana" line's version field shows whether a server runs an affected 8.0.0-beta1 to 8.3.0 build.
+    avoid: 'Upgrade to 8.0.7, 8.1.8, 8.2.7 or 8.3.1 or later. If you cannot upgrade, run a reverse proxy in front of Grafana that normalizes the request path (Grafana''s example: envoy''s normalize_path).'
 detections: []
 optimizations: []
 references:

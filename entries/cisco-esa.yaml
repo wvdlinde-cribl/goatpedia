@@ -11,9 +11,10 @@ aka:
 vendor: Cisco
 category: email
 status: full
-updated: "2026-11-12"
+updated: '2026-12-13'
 contributors:
   - wlinde
+  - ai-cve-backlog
 tags:
   - email
   - secure-email-gateway
@@ -216,16 +217,6 @@ cves:
     fixed: Content Scanner Tools 23.3.0.4823 (included in AsyncOS 15.5.1-055 and later)
     detect: Messages whose attachments cause scanner errors or unscannable verdicts (ESAAVVerdict / ESAAMPVerdict UNSCANNABLE) from one sender; new admin users in the configuration history log; appliance instability.
     avoid: Enable automatic Content Scanner updates; check the version with contentscannerstatus; alert on new local users.
-  - id: CVE-2022-20798
-    cvss: 9.8
-    year: 2022
-    kev: false
-    scope: device
-    title: Web UI authentication bypass when LDAP external authentication is used
-    affected: ESA and Secure Email and Web Manager with external LDAP authentication enabled (not default)
-    fixed: "ESA: 13.0.5-001, 14.0.1-033; SMA: 13.0.0-277, 13.6.2-090, 13.8.1-090, 14.0.0-418, 14.1.0-250"
-    detect: Authentication log successes for users without a matching LDAP bind on the directory server; GUI sessions from unusual source IPs in HTTP logs.
-    avoid: Upgrade; disable anonymous binds on the LDAP server (Cisco workaround); restrict management access.
   - id: CVE-2024-21413
     cvss: 9.8
     year: 2024
@@ -248,6 +239,45 @@ cves:
     fixed: Microsoft March 14, 2023 security updates
     detect: Inbound .ics or meeting-request messages from external senders with UNC paths (content filter match); followed by SMB from the recipient's host to an internet address.
     avoid: Patch Outlook; content filter for PidLidReminderFileParameter UNC values; block outbound SMB; Protected Users group.
+  - id: CVE-2026-76461
+    cvss: 9.8
+    year: 2026
+    kev: true
+    kevAdded: '2026-09-14'
+    added: '2026-12-12'
+    scope: device
+    title: Email parsing SQL injection — a crafted message leads to root command execution
+    affected: Secure Email Gateway (physical and virtual), any configuration; Secure Email and Web Manager and Secure Web Appliance not affected
+    fixed: 15.5.5-014 (with Retro Remediation Engine 4.0.2 or later, the updated fix of October 31), 16.0.4-302, 16.5.0-780
+    advisory: https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-esa-inj-2bLVGmhX
+    detect: 'Cisco''s indicator is in the mail_logs this article parses: cisco_esa lines (log_name mail_logs) whose message matches "COPY.*TO PROGRAM" (case-insensitive) — any hit may mean malicious activity; check every cluster member. Cisco publishes Snort rules 3:67109 and 3:67110 for an IPS in front of the gateway. After root access the attacker can hide evidence, so also check firewall logs for uploads from the appliance to the internet or downloads from unknown hosts.'
+    avoid: 'Upgrade — Cisco recommends 16.5.0-780 for anything older than 16.5; on 15.5.5-014 confirm retroscannerstatus shows Retro Remediation Engine 4.0.2 or later. No workaround. Cisco''s hardening advice: no internet access to the appliance except trusted hosts, separate mail and management interfaces, disable HTTP for the admin portal.'
+  - id: CVE-2026-76519
+    cvss: 9.8
+    year: 2026
+    kev: true
+    kevAdded: '2026-10-14'
+    added: '2026-12-12'
+    scope: device
+    title: AMP file reputation attachment handling — crafted attachment writes files and runs commands as root
+    affected: Secure Email Gateway (physical and virtual) with File Reputation enabled on a mail policy and Content Scanner Tools earlier than 25.3.0.5525
+    fixed: AsyncOS 15.5.5-014, 16.5.0-780 (16.0 → migrate), or Content Scanner Tools 25.3.0.5525 on any supported release
+    advisory: https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-esa-afw-zqYJkjxp
+    detect: 'The cisco:esa:amp lines show each file reputation query (file_name, mid, disposition), but not the exploit. Cisco''s indicator is in system_logs: "System Security: Suspected compromise indicator was found." ("Security scan did not complete" means contact TAC). If system_logs is forwarded on the same syslog, the cisco_esa pattern parses it with log_name system_logs. Check every cluster member, and the firewall for unexpected uploads from the appliance.'
+    avoid: Update Content Scanner Tools to 25.3.0.5525 or later (contentscannerupdate, or turn on automatic updates under Security Services > Service Updates), or upgrade AsyncOS. No workaround. On a compromised virtual appliance Cisco says keep forensics, deploy a new VM, rebuild the configuration without importing the old one, and renew credentials and keys — on every member of the cluster.
+  - id: CVE-2026-131530
+    cvss: 6.5
+    year: 2026
+    kev: true
+    kevAdded: '2026-12-09'
+    added: '2026-12-12'
+    scope: device
+    title: Anti-Spam engine header parsing — code hidden in SMTP headers chains to root command execution
+    affected: Secure Email Gateway (physical and virtual), any configuration, with an Anti-Spam engine earlier than 3.13.3-118 (IronPort Anti-Spam or Intelligent Multi-Scan)
+    fixed: Anti-Spam engine 3.13.3-118
+    advisory: https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-esa-code-inj-8zUTerfW
+    detect: 'The message itself passes through the mail_logs and consolidated logs like any other; Cisco publishes no mail-log string for it. Cisco''s indicator is the system_logs line "System Security: Suspected compromise indicator was found." (parsed by cisco_esa with log_name system_logs if that log is forwarded), and Snort rule 3:301784 for an IPS in front. Also check firewall logs for unexpected uploads from the appliance.'
+    avoid: Update the Anti-Spam engine to 3.13.3-118 or later (antispamupdate ironport force or antispamupdate multiscan force, or automatic updates); check with antispamstatus. No restart needed and no workaround. Cisco rates it Critical although the CVSS score is Medium, because the chain reaches root.
 detections:
   - title: Malicious attachment delivered (AMP disposition)
     severity: high
@@ -315,6 +345,20 @@ detections:
       | where recipients > 200 or spam > 10
     mitre:
       - T1534
+  - title: SQL COPY ... TO PROGRAM in mail logs or appliance compromise scan hit (CVE-2026-76461 and others)
+    severity: critical
+    signals:
+      - log_name mail_logs and message matches COPY.*TO PROGRAM
+      - 'message starts with "System Security: Suspected compromise indicator was found"'
+    why: 'Cisco publishes both strings as indicators: the first for the email-parsing SQL injection, the second from the appliance''s own security scan for the AMP and Anti-Spam flaws. Either one on a gateway is a reason to open a TAC case and preserve evidence.'
+    kql: |-
+      dataset="cisco_esa" sourcetype="cisco_esa"
+      | where (log_name == "mail_logs" and message matches regex "(?i)COPY.*TO PROGRAM")
+          or message startswith "System Security: Suspected compromise indicator was found"
+      | project _time, log_name, level, mid, icid, message
+    mitre:
+      - T1190
+      - T1059.004
 optimizations:
   - title: Use Consolidated Event Logs instead of text mail logs for the SIEM
     saving: 60–80 %

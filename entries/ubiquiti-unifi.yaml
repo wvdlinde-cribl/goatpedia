@@ -4,16 +4,17 @@ short: Ubiquiti Unifi
 vendor: Ubiquiti
 category: netinfra
 status: full
-updated: '2026-11-12'
+updated: '2026-12-13'
 contributors:
   - wlinde
+  - ai-cve-backlog
 aka:
   - ubiquiti_unifi
   - Splunk Connect for Syslog
 tags:
   - sc4s
   - kv
-summary: Ubiquiti Unifi is logged by the Splunk Connect for Syslog package ubiquiti_unifi. The Pack Generator samples pool holds fixture events for 1 sourcetype. This article describes those fixtures and does not add CVE history.
+summary: Ubiquiti Unifi is logged by the Splunk Connect for Syslog package ubiquiti_unifi. The Pack Generator samples pool holds fixture events for 1 sourcetype. This article describes those fixtures.
 sourcetypes:
   - st: ubiquiti_unifi_firewall
     desc: 'Splunk Connect for Syslog fixture, 2 events. Upstream: tests/test_ubiquiti_unifi.py'
@@ -60,7 +61,46 @@ cveWatch:
   cpe:
     - cpe:2.3:a:ui:unifi_network_application
     - cpe:2.3:a:ui:unifi_os_server
-cves: []
+cves:
+  - id: CVE-2026-34908
+    cvss: 10
+    year: 2026
+    kev: true
+    kevAdded: '2026-06-23'
+    added: '2026-12-12'
+    scope: device
+    title: UniFi OS improper access control — unauthorized changes to the system from the network
+    affected: UniFi OS on UDM, UDM-Pro, UDM-SE, UDM-Pro-Max, EFG, UDW, UDR, UDR7, Express 7, UNVR, UNVR-Pro, UNVR-Instant, ENVR, UCG-Ultra, UCG-Max, UCG-Fiber 5.0.16 and earlier; UCG-Industrial 5.0.13 and earlier; UDR-5G, ENVR-Core, UCKP, UCK, UCK-Enterprise 5.0.17 and earlier; UNVR-G2 / G2-Pro 5.1.11 and earlier; UDM-Beast and UNAS models 5.1.8 and earlier; UniFi OS Server 5.0.6 and earlier
+    fixed: UniFi OS 5.1.12 (gateways, consoles, Cloud Keys, NVRs), 5.1.11 (UDM-Beast), 5.1.10 (UNAS), UniFi OS Server 5.0.8
+    advisory: https://community.ui.com/releases/Security-Advisory-Bulletin-064-064/84811c09-4cf4-42ab-bd61-cc994445963b
+    detect: Ubiquiti publishes no indicators, and the ubiquiti_unifi_firewall lines are kernel firewall decisions (rule prefix such as [LAN_LOCAL-default-A], IN, OUT, SRC, DST, PROTO, DPT), so they show connections, not the request. If logging is on for the rules that guard the console itself (the *_LOCAL chains, as in the sample), look for SRC addresses outside your admin network reaching the gateway's own address. Configuration changes nobody made are the other sign.
+    avoid: Update to the fixed UniFi OS version for your device (5.1.12, 5.1.11 for UDM-Beast, 5.1.10 for UNAS, 5.0.8 for UniFi OS Server); the bulletin gives no workaround.
+  - id: CVE-2026-34909
+    cvss: 10
+    year: 2026
+    kev: true
+    kevAdded: '2026-06-23'
+    added: '2026-12-12'
+    scope: device
+    title: UniFi OS path traversal — access files that could be manipulated to reach an underlying account
+    affected: The same UniFi OS devices and versions as CVE-2026-34908, plus UniFi Express 4.0.13 and earlier
+    fixed: UniFi OS 5.1.12 (gateways, consoles, Cloud Keys, NVRs), 5.1.11 (UDM-Beast), 5.1.10 (UNAS), UniFi OS Server 5.0.8, Express 4.0.14
+    advisory: https://community.ui.com/releases/Security-Advisory-Bulletin-064-064/84811c09-4cf4-42ab-bd61-cc994445963b
+    detect: Ubiquiti publishes no indicators, and the ubiquiti_unifi_firewall kernel lines do not carry request paths. With logging on the *_LOCAL rules, they show SRC addresses outside the admin network reaching the gateway's own address (DST); after that, look for console logins and account changes you did not make.
+    avoid: Update to the fixed UniFi OS version for your device (5.1.12, 5.1.11 for UDM-Beast, 5.1.10 for UNAS, 5.0.8 for UniFi OS Server, 4.0.14 for Express); the bulletin gives no workaround.
+  - id: CVE-2026-34910
+    cvss: 10
+    year: 2026
+    kev: true
+    kevAdded: '2026-06-23'
+    added: '2026-12-12'
+    scope: device
+    title: UniFi OS improper input validation — command injection from the network
+    affected: The same UniFi OS devices and versions as CVE-2026-34908
+    fixed: UniFi OS 5.1.12 (gateways, consoles, Cloud Keys, NVRs), 5.1.11 (UDM-Beast), 5.1.10 (UNAS), UniFi OS Server 5.0.8
+    advisory: https://community.ui.com/releases/Security-Advisory-Bulletin-064-064/84811c09-4cf4-42ab-bd61-cc994445963b
+    detect: 'Ubiquiti publishes no indicators, and the injected command is not in the ubiquiti_unifi_firewall kernel lines. Those lines can show what a compromised gateway does next: new outbound connections with the gateway as SRC (OUT set, an unfamiliar DST and DPT), and, with logging on the *_LOCAL rules, inbound connections to the gateway from outside the admin network.'
+    avoid: Update to the fixed UniFi OS version for your device (5.1.12, 5.1.11 for UDM-Beast, 5.1.10 for UNAS, 5.0.8 for UniFi OS Server); the bulletin gives no workaround.
 detections:
   - title: Ubiquiti Unifi events arriving
     severity: low

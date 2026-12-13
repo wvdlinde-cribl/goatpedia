@@ -5,9 +5,10 @@ short: LiteLLM
 vendor: BerriAI
 category: ai
 status: full
-updated: '2026-11-16'
+updated: '2026-12-13'
 contributors:
   - wlinde
+  - ai-cve-backlog
 aka:
   - LiteLLM Proxy
   - LiteLLM AI Gateway
@@ -89,7 +90,59 @@ cveWatch:
       product: LiteLLM
   cpe:
     - cpe:2.3:a:litellm:litellm
-cves: []
+cves:
+  - id: CVE-2026-42208
+    cvss: 9.8
+    year: 2026
+    kev: true
+    kevAdded: '2026-05-08'
+    added: '2026-12-12'
+    scope: device
+    title: SQL injection in the proxy API key check — unauthenticated database read and write
+    affected: LiteLLM proxy 1.81.16 to before 1.83.7
+    fixed: 1.83.7
+    advisory: https://github.com/BerriAI/litellm/security/advisories/GHSA-r75f-5x8p-qvmc
+    detect: The crafted Authorization header is sent to an ordinary LLM route (the advisory's example is POST /chat/completions) and reaches the query through the proxy's error-handling path, so the attempt is a request that fails the key check; these logs do not keep the header, so the reverse proxy or API gateway in front of LiteLLM is where the requests show. After a successful attack the stolen database contents (keys and provider credentials) get used — in lite_llm_audit look for LiteLLM_VerificationToken rows (table_name) created or updated by an unexpected changed_by or changed_by_api_key, and in lite_llm_spend_tracking for calls with an api_key, user or requester_ip_address that has not been seen before.
+    avoid: Upgrade to 1.83.7 or later. If that is not possible right away, set disable_error_logs true under general_settings, which removes the path through which unauthenticated input reaches the vulnerable query.
+  - id: CVE-2026-42271
+    cvss: 8.8
+    year: 2026
+    kev: true
+    kevAdded: '2026-06-08'
+    added: '2026-12-12'
+    scope: device
+    title: MCP test endpoints run attacker-supplied commands on the proxy host (any valid key)
+    affected: LiteLLM proxy 1.74.2 to before 1.83.7
+    fixed: 1.83.7
+    advisory: https://github.com/BerriAI/litellm/security/advisories/GHSA-v4p8-mg3p-g94g
+    detect: The calls are POST /mcp-rest/test/connection and POST /mcp-rest/test/tools/list with a stdio server configuration (command, args, env) in the body. They are previews, so nothing is saved and lite_llm_audit gets no row; lite_llm_spend_tracking records model calls only. Look for those two paths in the reverse proxy or API gateway logs, especially from keys that do not belong to proxy admins, and for child processes of the LiteLLM process on the host (EDR).
+    avoid: Upgrade to 1.83.7 or later (both test endpoints then require the PROXY_ADMIN role). If that is not possible right away, block POST /mcp-rest/test/connection and POST /mcp-rest/test/tools/list at the reverse proxy or API gateway.
+  - id: CVE-2026-59822
+    cvss: 8.2
+    year: 2026
+    kev: true
+    kevAdded: '2026-09-02'
+    added: '2026-12-12'
+    scope: device
+    title: MCP endpoint authentication bypass with a made-up Bearer token
+    affected: LiteLLM proxy before 1.84.0 with MCP routes enabled
+    fixed: 1.84.0
+    advisory: https://github.com/BerriAI/litellm/security/advisories/GHSA-7488-6r32-c95q
+    detect: The bypass lets a caller list and call the configured MCP tools without a valid LiteLLM key, so no key, user or team in lite_llm_spend_tracking or lite_llm_audit identifies the caller. Look in the reverse proxy or API gateway logs for requests to /mcp/ from unknown sources, and in the logs of the services connected through MCP for tool calls that no known key explains.
+    avoid: Upgrade to 1.84.0 or later. If that is not possible right away, disable MCP routes or block /mcp/ and related MCP endpoints at the reverse proxy or API gateway.
+  - id: CVE-2026-40217
+    cvss: 8.8
+    year: 2026
+    kev: true
+    kevAdded: '2026-11-18'
+    added: '2026-12-12'
+    scope: device
+    title: Custom-code guardrail sandbox escape — code execution in the proxy process
+    affected: LiteLLM proxy 1.81.8 to before 1.83.10; the endpoint needs a proxy-admin credential in default configurations
+    fixed: 1.83.10 (the advisory's text says upgrade to 1.83.11 or later)
+    advisory: https://github.com/BerriAI/litellm/security/advisories/GHSA-wxxx-gvqv-xp7p
+    detect: The attack is a POST /guardrails/test_custom_code request; it is a test call and leaves no row in lite_llm_audit or lite_llm_spend_tracking, so look for that path in the reverse proxy or API gateway logs and for processes or network connections started by the LiteLLM process (it runs as root in the default Docker image, per the advisory). Because a proxy-admin credential is needed by default, also review lite_llm_audit for changes by the same changed_by or changed_by_api_key around that time.
+    avoid: Upgrade to 1.83.11 or later (the hand-rolled sandbox is replaced with RestrictedPython). If that is not possible right away, block POST /guardrails/test_custom_code at the reverse proxy or API gateway.
 detections:
   - title: Virtual key created or deleted
     severity: medium

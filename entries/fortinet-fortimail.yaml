@@ -4,9 +4,10 @@ short: FortiMail
 vendor: Fortinet
 category: email
 status: full
-updated: '2026-11-16'
+updated: '2026-12-13'
 contributors:
   - wlinde
+  - ai-cve-backlog
 aka:
   - Fortinet FortiMail
 tags:
@@ -72,7 +73,20 @@ cveWatch:
       product: FortiMail
   cpe:
     - cpe:2.3:a:fortinet:fortimail
-cves: []
+cves:
+  - id: CVE-2026-104286
+    cvss: 9.8
+    year: 2026
+    kev: true
+    kevAdded: '2026-10-01'
+    added: '2026-12-12'
+    scope: device
+    title: IBE path traversal and NULL-byte handling — unauthenticated arbitrary file write
+    affected: FortiMail 8.0.0–8.0.1, 7.6.0–7.6.6, 7.4.0–7.4.8, 7.2.0–7.2.9 (the CVE record also lists 7.0, all versions; the advisory table does not). FortiMail Cloud was patched by Fortinet on 2026-10-05
+    fixed: 8.0.2, 7.6.7, 7.4.9, 7.2.10
+    advisory: https://fortiguard.fortinet.com/psirt/FG-IR-26-175
+    detect: Fortinet's log indicators fit this article's fortinet_fortimail lines. Configuration events (type=kevent, subtype=config) whose msg reads "Added '...' to 'archive account'" with destination[remote] and a remote-ip — an archive account that ships mail to an outside host. System events (type=event, subtype=system) with ui=cron and a msg "(root) CMD (/bin/sh -c ..." that names /migadmin. Admin events (type=kevent, subtype=admin) with action=logout and ui=(null). In the encryption log, "Invalid Base64 Encoding" errors from FortiMail::IBE::DecrypterMediaIn and failed logins by internal users. Fortinet also lists attacker addresses among the IoCs in the advisory; match them against the remote-ip in msg and against firewall logs.
+    avoid: 'Upgrade to 8.0.2, 7.6.7, 7.4.9 or 7.2.10 or later. Fortinet''s workarounds: disable IBE (Encryption > IBE > IBE Service off, or the CLI command in the advisory), restrict webmail access to trusted networks, or block POST requests containing ''../'' to /ibe on a WAF.'
 detections:
   - title: Administrator changed a profile
     severity: medium
@@ -87,6 +101,21 @@ detections:
       dataset="fortinet-fortimail_logs"
       | where sourcetype == "fortinet_fortimail" and type == "kevent" and subtype == "config"
       | project date, time, device_id, user, ui, msg
+  - title: Archive account added that sends mail to a remote host (CVE-2026-104286)
+    severity: high
+    signals:
+      - type=kevent subtype=config
+      - msg contains 'archive account'
+      - msg contains destination[remote]
+    why: Fortinet lists a new archive account with a remote destination among the indicators of CVE-2026-104286 exploitation. It copies the appliance's mail to an outside server, so it matters even when the account looks administrative.
+    kql: |-
+      dataset="fortinet-fortimail_logs"
+      | where sourcetype == "fortinet_fortimail" and type == "kevent" and subtype == "config"
+      | where msg contains "'archive account'" and msg contains "destination[remote]"
+      | project date, time, device_id, user, ui, msg
+    mitre:
+      - T1190
+      - T1114.003
 optimizations: []
 references:
   - title: FortiMail documentation

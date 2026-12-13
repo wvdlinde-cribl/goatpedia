@@ -4,16 +4,17 @@ short: Ray
 vendor: Ray
 category: saas
 status: full
-updated: '2026-11-12'
+updated: '2026-12-13'
 contributors:
   - wlinde
+  - ai-cve-backlog
 aka:
   - ray
   - Datadog integrations-core
 tags:
   - logtest
   - text
-summary: Ray is logged by the Datadog integrations-core package ray. The Pack Generator samples pool holds fixture events for 1 sourcetype. This article describes those fixtures and does not add CVE history.
+summary: Ray is logged by the Datadog integrations-core package ray. The Pack Generator samples pool holds fixture events for 1 sourcetype. This article describes those fixtures.
 sourcetypes:
   - st: ray
     desc: 'Datadog integrations-core fixture, 5 events. Upstream: ray/assets/logs/ray_tests.yaml'
@@ -58,7 +59,20 @@ cveWatch:
   cpe:
     - cpe:2.3:a:anyscale:ray
     - cpe:2.3:a:ray_project:ray
-cves: []
+cves:
+  - id: CVE-2025-62593
+    cvss: 8.8
+    year: 2025
+    kev: true
+    kevAdded: '2026-08-17'
+    added: '2026-12-12'
+    scope: device
+    title: Remote code execution on a developer's Ray node from a malicious web page (browser guard bypass with DNS rebinding)
+    affected: Ray before 2.52.0, used as a development tool with the dashboard reachable from a Firefox or Safari browser; also network-adjacent Ray instances reached through the browser
+    fixed: 2.52.0
+    advisory: https://github.com/ray-project/ray/security/advisories/GHSA-q279-jhrf-cc6v
+    detect: 'Not visible in this article''s logs: the ray fixture is core-worker lines in message (reference counts, object ids), which do not record HTTP requests. The attack arrives as requests to the dashboard''s job API (/api/jobs/, port 8265 in the advisory''s example) from the developer''s own browser, so look for job submissions nobody made in the Ray dashboard or job logs, and use EDR on the developer machine for shells or processes started by Ray.'
+    avoid: Upgrade to Ray 2.52.0 or later. That release also adds an authentication feature (disabled by default) that the advisory says further hardens against this.
 detections:
   - title: Ray events arriving
     severity: low
