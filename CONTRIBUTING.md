@@ -39,7 +39,7 @@ Add a `stream:` block to an optimization to give the exact Stream functions; see
 
 ## Keeping CVEs current
 A scheduled workflow, [CVE watch](.github/workflows/cve-watch.yml), checks CISA KEV every day and NVD every Monday (`scripts/cve-watch.mjs`).
-- **Listed CVEs** get their `kev`, `kevAdded` and `cvss` updated on the branch `cve-watch/updates`. Review and merge its pull request. Where the organisation does not let Actions open pull requests, one `cve-watch-pr` issue links to it instead.
+- **Listed CVEs** get their `kev`, `kevAdded` and `cvss` updated in a pull request from the branch `cve-watch/updates`. The workflow merges it itself once its validation and tests (including the published-data contract) pass, and redeploys; run it by hand with `automerge: false` to review first. If the organisation stops Actions opening pull requests, one `cve-watch-pr` issue links to the branch instead.
 - **New device CVEs** come in through the article's `cveWatch`: KEV `vendor` (exactly as CISA spells the vendor) plus a `product` phrase the KEV product name contains, and NVD CPE prefixes (`cpe:2.3:o:paloaltonetworks:pan-os`). Each article with new CVEs gets one `cve-update` issue. Process them with the `process-cve-updates` skill, which drafts `detect` and `avoid` against the article's own logs and asks before writing.
 - **KEV additions no article watches** collect in the `cve-digest` issue, as candidates for `scope: traffic` CVEs (a WAF or IDS that sees the attack) or for a new `cveWatch`.
 - A CVE you decide not to add — wrong product, or left out because the list is full — goes into `cveWatch.ignore`, so it isn't proposed again. If it belongs in another article, add it there.
