@@ -30,7 +30,8 @@
       "properties": {
         "kev": { "type": "array", "description": "CISA KEV vendorProject (exact) and a phrase the KEV product name contains (case-insensitive; KEV spells products several ways)",
           "items": { "type": "object", "required": ["vendor", "product"], "additionalProperties": false,
-            "properties": { "vendor": { "type": "string" }, "product": { "type": "string" } } } },
+            "properties": { "vendor": { "type": "string" }, "product": { "type": "string" },
+              "in": { "enum": ["product", "description"], "description": "description: also match the phrase in the KEV name and description, for components CISA files under the platform (e.g. IIS as Windows)" } } } },
         "cpe": { "type": "array", "description": "NVD CPE 2.3 prefixes, part:vendor:product (e.g. cpe:2.3:o:paloaltonetworks:pan-os)",
           "items": { "type": "string", "pattern": "^cpe:2\\.3:[aho]:[^:*]+:[^:*]+$" } },
         "ignore": { "type": "array", "items": { "$ref": "#/definitions/cveId" }, "description": "CVEs the admin decided not to add, so the watch stops proposing them" }

@@ -10,9 +10,10 @@ aka:
 vendor: Microsoft
 category: web
 status: full
-updated: "2026-11-12"
+updated: '2026-12-13'
 contributors:
   - wlinde
+  - ai-cve-backlog
 tags:
   - web-server
   - windows
@@ -149,8 +150,10 @@ cveWatch:
   kev:
     - vendor: Microsoft
       product: Internet Information Services
+      in: description
     - vendor: Microsoft
       product: IIS
+      in: description
   cpe:
     - cpe:2.3:a:microsoft:internet_information_services
 cves:
@@ -196,6 +199,19 @@ cves:
     fixed: March 2021 Exchange security updates (KB5000871)
     detect: W3C lines with POST /ecp/*.js or /owa/auth/*.aspx from unknown clients; ExchangeServicesClient or python user agents; new .aspx files under the OWA auth folders.
     avoid: Patch Exchange; never expose ECP to the internet; run Microsoft's EOMT / Test-ProxyLogon checks after any exposure.
+  - id: CVE-2026-105519
+    cvss: 8.1
+    year: 2026
+    kev: true
+    kevAdded: '2026-12-10'
+    added: '2026-12-13'
+    scope: device
+    title: IIS path-equivalence flaw — unauthenticated bypass of ASP.NET Forms / URL authorization, leading to code execution
+    affected: IIS on Windows Server 2016, 2019, 2022 and 2025 and Windows 10 (1607, 1809, 21H2, 22H2) and 11 (24H2, 25H2, 26H1, 26H2), where the application uses ASP.NET Forms authentication or URL-based authorization (MSRC FAQ)
+    fixed: 'Out-of-band updates: KB5143584 (Server 2022), KB5143580 (Server 2025), KB5143582 (Server 2019, Windows 10 1809), KB5143581 (Server 2016, Windows 10 1607), KB5143583 (Windows 10 21H2/22H2), KB5143579 (Windows 11 24H2/25H2/26H2), KB5143578 (Windows 11 26H1). Restart required.'
+    advisory: https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-105519
+    detect: Microsoft publishes no request pattern. In microsoft_iis_accesslog, look for unauthenticated requests (cs_username "-") that get sc_status 200 on cs_uri_stem paths the application protects with Forms authentication or URL authorization — normally those return 302 to the login page or 401 — especially with unusual encodings or path variants of the same protected path from one c_ip. Microsoft Defender Antivirus detects exploitation as Exploit:Win32/IISMemLeak.BT and Exploit:Script/IISLeak.A (Microsoft guidance); those detections are in Defender logs, not here.
+    avoid: Install the out-of-band update for your Windows version and restart — Microsoft says you are not protected until the restart. Behind Azure Front Door or Application Gateway, Azure WAF is an interim mitigation only; Microsoft notes its rules may not block every attempt and do not replace the update.
 detections:
   - title: Exchange / OWA exploitation patterns
     severity: critical
