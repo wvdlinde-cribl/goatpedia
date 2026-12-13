@@ -148,11 +148,18 @@ logs:
       - __type
       - message
     sample: '{"__type":"$$EventMessageAudit","id":"c1d2e3f4-5a6b-4c7d-8e9f-0a1b2c3d4e5f","ts":"2026-11-12T10:02:13.551+00:00","eventName":"n8n.audit.mcp.tool.called","message":"n8n.audit.mcp.tool.called","payload":{"userId":"3f2b1a0c-9d8e-4f7a-b6c5-d4e3f2a1b0c9","_email":"jdoe@example.com","_firstName":"John","_lastName":"Doe","globalRole":"global:member","toolName":"execute_workflow","workflowId":"Xk3Pq9LmT2vR8sYw","status":"success","authType":"oauth","clientId":"mcp-client-8f7e6d5c","clientName":"Example Desktop Agent"}}'
+cveWatch:
+  kev:
+    - vendor: n8n
+      product: n8n
+  cpe:
+    - cpe:2.3:a:n8n:n8n
 cves:
   - id: CVE-2025-68613
     cvss: 8.8
     year: 2025
     kev: true
+    kevAdded: '2026-03-11'
     scope: device
     title: Workflow expression evaluation RCE — expressions run in an insufficiently isolated context
     affected: n8n 0.211.0 up to before 1.120.4, 1.121.1 and 1.122.0

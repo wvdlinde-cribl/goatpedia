@@ -168,11 +168,19 @@ logs:
     pattern: (?<message>[\s\S]+)
     key:
       - message
+cveWatch:
+  kev:
+    - vendor: F5
+      product: BIG-IP
+  cpe:
+    - cpe:2.3:a:f5:big-ip_advanced_web_application_firewall
+    - cpe:2.3:a:f5:big-ip_application_security_manager
 cves:
   - id: CVE-2022-1388
     cvss: 9.8
     year: 2022
     kev: true
+    kevAdded: '2022-05-10'
     scope: device
     title: iControl REST authentication bypass — unauthenticated command execution on the management plane
     affected: BIG-IP (all modules) 16.1.0 – 16.1.2, 15.1.0 – 15.1.5, 14.1.0 – 14.1.4, 13.1.0 – 13.1.4, 12.1.x and 11.6.x (no fix for 11.x/12.x)
@@ -183,6 +191,7 @@ cves:
     cvss: 9.8
     year: 2023
     kev: true
+    kevAdded: '2023-10-31'
     scope: device
     title: Configuration utility (TMUI) authentication bypass via AJP request smuggling — unauthenticated RCE
     affected: BIG-IP (all modules) 17.1.0 – 17.1.1, 16.1.0 – 16.1.4, 15.1.0 – 15.1.10, 14.1.0 – 14.1.5, 13.1.0 – 13.1.5
@@ -193,6 +202,7 @@ cves:
     cvss: 9.8
     year: 2020
     kev: true
+    kevAdded: '2021-11-03'
     scope: device
     title: TMUI remote code execution via path traversal (..;/) in undisclosed pages
     affected: BIG-IP 15.0.0 – 15.1.0.3, 14.1.0 – 14.1.2.5, 13.1.0 – 13.1.3.3, 12.1.0 – 12.1.5.1, 11.6.1 – 11.6.5.1
@@ -203,6 +213,7 @@ cves:
     cvss: 10
     year: 2021
     kev: true
+    kevAdded: '2021-12-10'
     scope: traffic
     title: Log4Shell — JNDI lookups in headers/parameters of requests to protected Java apps
     affected: Apache Log4j 2.0-beta9 – 2.15.0 on applications behind the WAF
@@ -212,6 +223,7 @@ cves:
     cvss: 9.8
     year: 2023
     kev: true
+    kevAdded: '2023-06-02'
     scope: traffic
     title: MOVEit Transfer SQL injection (Cl0p mass exploitation) — the web-app attack class a WAF must stop
     affected: Progress MOVEit Transfer before 2021.0.6, 2021.1.4, 2022.0.4, 2022.1.5, 2023.0.1 when published behind the WAF

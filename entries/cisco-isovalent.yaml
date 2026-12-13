@@ -161,6 +161,9 @@ logs:
       - process_kprobe.parent.auid
       - process_kprobe.process.flags
     sample: '{"process_kprobe":{"process":{"exec_id":"aXAtMTAtMC0xMi0zNC5leGFtcGxlLmludGVybmFsOjE4Mjc0MTIzNDU2Nzg6NDQ2MTE=","pid":44611,"uid":0,"cwd":"/app","binary":"/bin/cat","arguments":"/var/run/secrets/kubernetes.io/serviceaccount/token","flags":"execve clone","start_time":"2026-11-12T09:16:40.552310004Z","auid":4294967295,"pod":{"namespace":"payments","name":"checkout-api-7c9f6d5b8d-q2xkp","container":{"id":"containerd://4f1c2a9e7b3d5f60a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718","name":"checkout-api","image":{"name":"registry.example.com/payments/checkout-api:2.14.0"}},"workload":"checkout-api","workload_kind":"Deployment"},"parent_exec_id":"aXAtMTAtMC0xMi0zNC5leGFtcGxlLmludGVybmFsOjE4MjczNjQ0OTg3NjU6NDQyMDE=","tid":44611},"parent":{"exec_id":"aXAtMTAtMC0xMi0zNC5leGFtcGxlLmludGVybmFsOjE4MjczNjQ0OTg3NjU6NDQyMDE=","pid":44201,"uid":0,"binary":"/bin/sh","auid":4294967295},"function_name":"security_file_permission","args":[{"file_arg":{"path":"/run/secrets/kubernetes.io/serviceaccount/..2026_11_10_07_02_11.123456789/token","permission":"-rw-r--r--"}},{"int_arg":4}],"return":{"int_arg":0},"action":"KPROBE_ACTION_POST","policy_name":"sensitive-files","return_action":"KPROBE_ACTION_POST"},"node_name":"ip-10-0-12-34.example.internal","time":"2026-11-12T09:16:40.553018221Z","cluster_name":"prod-eu-1"}'
+cveWatch:
+  cpe:
+    - cpe:2.3:a:cilium:cilium
 cves:
   - id: CVE-2026-65960
     cvss: 8.8
@@ -206,6 +209,7 @@ cves:
     cvss: 7.8
     year: 2024
     kev: true
+    kevAdded: '2024-05-30'
     scope: traffic
     title: Linux kernel nf_tables use-after-free → local root — the node kernel Cilium/Tetragon run on
     affected: Linux kernels with nf_tables that lack fix commit f342de4e2f33 (backported to stable trees in early 2024)

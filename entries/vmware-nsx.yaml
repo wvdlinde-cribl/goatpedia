@@ -175,11 +175,18 @@ logs:
       - pri
       - procid
     sample: '<179>1 2026-11-12T07:55:03.902Z edge-02.example.com NSX 3412 ROUTING [nsx@6876 comp="nsx-edge" subcomp="routing" level="ERROR"] BGP neighbor 192.0.2.1 of Tier-0 gateway t0-prod changed state from Established to Idle'
+cveWatch:
+  kev:
+    - vendor: VMware
+      product: NSX
+  cpe:
+    - cpe:2.3:a:vmware:nsx-t_data_center
 cves:
   - id: CVE-2021-39144
     cvss: 8.5
     year: 2021
     kev: true
+    kevAdded: '2023-03-10'
     scope: device
     title: Unauthenticated RCE as root via XStream deserialisation in NSX-V Manager (VMware Cloud Foundation)
     affected: All NSX-V (NSX Data Center for vSphere) Manager versions before 6.4.14, including VMware Cloud Foundation 3.11
@@ -210,6 +217,7 @@ cves:
     cvss: 8.8
     year: 2017
     kev: true
+    kevAdded: '2022-02-10'
     scope: traffic
     title: EternalBlue — SMBv1 RCE used by WannaCry / NotPetya for east-west worm spread
     affected: Windows SMBv1 servers (Vista SP2 through Server 2016 before MS17-010)
@@ -220,6 +228,7 @@ cves:
     cvss: 9.8
     year: 2023
     kev: true
+    kevAdded: '2024-01-22'
     scope: traffic
     title: vCenter Server DCERPC out-of-bounds write — unauthenticated RCE over the management network NSX segments
     affected: VMware vCenter Server (see VMSA-2023-0023)

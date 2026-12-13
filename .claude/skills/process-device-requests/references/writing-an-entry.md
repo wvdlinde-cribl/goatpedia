@@ -3,7 +3,7 @@
 ## Sources
 - **Start from the request:** vendor, format, links and notes. Treat a pasted sample only as a hint about its structure.
 - **Vendor documentation:** log types, field reference, transport, typical volume and where the device is deployed. Cite these under `references`.
-- **CVEs:** use NVD and the vendor advisory. If you can't confirm a fixed version, leave `fixed` out. Only set `kev: true` when the CVE is in the CISA KEV catalog.
+- **CVEs:** use NVD and the vendor advisory. If you can't confirm a fixed version, leave `fixed` out. Only set `kev: true` when the CVE is in the CISA KEV catalog. Give each CVE `added:` (today), and `kevAdded:` from the KEV catalog when it is in it. Add a `cveWatch` (before `cves:`) when the product has its own CVEs: the CISA KEV `vendorProject` exactly as the catalog spells it plus a product phrase, and the NVD CPE prefix (`cpe:2.3:<a|o|h>:<vendor>:<product>`, checked in the NVD CPE dictionary). Leave it out for SaaS without a CVE feed. See CONTRIBUTING.md › Keeping CVEs current.
 - **Quality bar:** `entries/pan-ngfw.yaml`. Shape: `templates/entry.yaml`. Rules: `schema/entry.schema.json` and CONTRIBUTING.md.
 
 ## Data rules (the repository is public)

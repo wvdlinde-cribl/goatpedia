@@ -253,6 +253,12 @@ logs:
     pattern: (?<message>[\s\S]+)
     key:
       - message
+cveWatch:
+  kev:
+    - vendor: IBM
+      product: Db2
+  cpe:
+    - cpe:2.3:a:ibm:db2
 cves:
   - id: CVE-2026-10543
     cvss: 9.8
@@ -297,6 +303,7 @@ cves:
     cvss: 10
     year: 2021
     kev: true
+    kevAdded: '2021-12-10'
     scope: device
     title: Apache Log4j JNDI RCE (Log4Shell) in Db2 11.5 Federation wrappers (DVM JDBC, NoSQL/Hadoop, Blockchain)
     affected: Db2 11.5 only when FEDERATED=YES and one of those wrappers is configured

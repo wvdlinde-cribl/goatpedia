@@ -37,6 +37,20 @@ Add a `stream:` block to an optimization to give the exact Stream functions; see
 - Routing advice uses `routes`, and source settings use `note`.
 - Add `test` events and an `expect` so `npm run verify:stream` can check the pipeline in Cribl's preview. Expressions must be ES5: no arrow functions, `?.`, `??` or template literals. Write fields with a dash as `__e['Field-Name']`.
 
+## Keeping CVEs current
+A scheduled workflow, [CVE watch](.github/workflows/cve-watch.yml), checks CISA KEV every day and NVD every Monday (`scripts/cve-watch.mjs`).
+- **Listed CVEs** get their `kev`, `kevAdded` and `cvss` updated on the branch `cve-watch/updates`. Review and merge its pull request. Where the organisation does not let Actions open pull requests, one `cve-watch-pr` issue links to it instead.
+- **New device CVEs** come in through the article's `cveWatch`: KEV `vendor` (exactly as CISA spells the vendor) plus a `product` phrase the KEV product name contains, and NVD CPE prefixes (`cpe:2.3:o:paloaltonetworks:pan-os`). Each article with new CVEs gets one `cve-update` issue. Process them with the `process-cve-updates` skill, which drafts `detect` and `avoid` against the article's own logs and asks before writing.
+- **KEV additions no article watches** collect in the `cve-digest` issue, as candidates for `scope: traffic` CVEs (a WAF or IDS that sees the attack) or for a new `cveWatch`.
+- A CVE you decide not to add goes into `cveWatch.ignore`, so it isn't proposed again.
+- Articles that are watched show when their CVEs were last checked (`verified/cve-watch.json`).
+
+What gets in. Always: CISA KEV, CVSS 9.0 or higher, and anything on an edge or DMZ device (firewall, VPN, load balancer, mail gateway). Also CVSS 7.0 or higher when it is reachable over the network and shows in the device's logs or traffic. Leave out local-only, denial-of-service-only and low-severity CVEs with nothing to detect. Keep about 6–8 per article, KEV and critical first; drop the oldest non-KEV ones when a list grows past that.
+
+`cvss` is the CVSS 3.1 base score from NVD (NIST's, or the vendor's where you prefer it); the watch only replaces a score that matches neither. Give each CVE `added:` (the date it went in), `kevAdded:` when it is in KEV, and `advisory:` with the vendor advisory link.
+
+**The published files are a contract.** The site, SE Toolkit and the 360 Workbench app — including versions already released in the Cribl marketplace, which can't be updated with this repo — read `index.json`, `e/<id>.json` and `library.json` from GitHub Pages. Only **add** fields; never rename, remove or change the type of one (`cvss` stays a number, `kev` a boolean). `scripts/contract.test.mjs` checks this on every pull request.
+
 ## Content guidelines
 - **No real customer data.** Samples must be synthetic. Use documentation IP ranges (192.0.2.0/24, 198.51.100.0/24, 203.0.113.0/24) and fake hostnames and users.
 - **Cite the vendor advisory** for CVE versions. If you are unsure, leave `fixed` out rather than guessing.

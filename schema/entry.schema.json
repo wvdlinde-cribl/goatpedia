@@ -24,6 +24,18 @@
         "properties": { "st": { "type": "string" }, "desc": { "type": "string" } } }
     },
     "cveIds": { "type": "array", "items": { "$ref": "#/definitions/cveId" }, "description": "Stubs only: bare CVE list" },
+    "cveWatch": {
+      "type": "object", "additionalProperties": false,
+      "description": "How scripts/cve-watch.mjs recognises new device CVEs for this product in CISA KEV and NVD. Leave it out when the product has no CVE feed (most SaaS).",
+      "properties": {
+        "kev": { "type": "array", "description": "CISA KEV vendorProject (exact) and a phrase the KEV product name contains (case-insensitive; KEV spells products several ways)",
+          "items": { "type": "object", "required": ["vendor", "product"], "additionalProperties": false,
+            "properties": { "vendor": { "type": "string" }, "product": { "type": "string" } } } },
+        "cpe": { "type": "array", "description": "NVD CPE 2.3 prefixes, part:vendor:product (e.g. cpe:2.3:o:paloaltonetworks:pan-os)",
+          "items": { "type": "string", "pattern": "^cpe:2\\.3:[aho]:[^:*]+:[^:*]+$" } },
+        "ignore": { "type": "array", "items": { "$ref": "#/definitions/cveId" }, "description": "CVEs the admin decided not to add, so the watch stops proposing them" }
+      }
+    },
     "facts": { "type": "object", "additionalProperties": { "type": "string" } },
     "placement": {
       "type": "object", "required": ["items"],
@@ -63,6 +75,9 @@
           "id": { "$ref": "#/definitions/cveId" }, "cvss": { "type": "number", "minimum": 0, "maximum": 10 },
           "year": { "type": "integer" }, "kev": { "type": "boolean" }, "scope": { "enum": ["device", "traffic"] },
           "title": { "type": "string" }, "affected": { "type": "string" }, "fixed": { "type": "string" },
+          "added": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$", "description": "When this CVE was added to the article" },
+          "kevAdded": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$", "description": "When CISA added it to the KEV catalogue" },
+          "advisory": { "type": "string", "pattern": "^https://", "description": "The vendor advisory" },
           "detect": { "type": "string", "description": "How to identify it in this device's logs" },
           "avoid": { "type": "string", "description": "Signals / controls to avoid or mitigate it" }
         } }

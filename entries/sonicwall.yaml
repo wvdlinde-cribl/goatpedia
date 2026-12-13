@@ -178,11 +178,18 @@ logs:
       - n
     sample: |-
       <129>id=firewall sn=0017C5000001 time="2026-11-12 03:02:55 UTC" fw=203.0.113.1 pri=1 c=32 m=30 msg="Administrator login denied due to bad credentials" usr="admin" src=198.51.100.23:36701:X1 dst=203.0.113.1:443:X1 n=7
+cveWatch:
+  kev:
+    - vendor: SonicWall
+      product: SonicOS
+  cpe:
+    - cpe:2.3:o:sonicwall:sonicos
 cves:
   - id: CVE-2024-40766
     cvss: 9.8
     year: 2024
     kev: true
+    kevAdded: '2024-09-09'
     scope: device
     title: SonicOS management / SSL-VPN improper access control — exploited by Akira and Fog ransomware affiliates
     affected: Gen5 SOHO 5.9.2.14-12o and older; Gen6 6.5.4.14-109n and older; Gen7 7.0.1-5035 and older
@@ -193,6 +200,7 @@ cves:
     cvss: 9.8
     year: 2025
     kev: true
+    kevAdded: '2025-02-18'
     scope: device
     title: SSL-VPN authentication bypass — hijack active SSL-VPN sessions without credentials
     affected: Gen7 and NSv 7.1.1-7058 and older and 7.1.2-7019; TZ80 8.0.0-8035
@@ -203,6 +211,7 @@ cves:
     cvss: 7.5
     year: 2026
     kev: true
+    kevAdded: '2026-11-06'
     scope: device
     title: SSL-VPN SAML enforcement bypass — users with LDAP/RADIUS/TACACS+ credentials skip SAML and its MFA
     affected: Gen7 7.3.3-7015 and older; Gen8 8.2.2-8015 and older — only when SAML is enabled for SSL-VPN logins
@@ -223,6 +232,7 @@ cves:
     cvss: 9.8
     year: 2020
     kev: true
+    kevAdded: '2022-03-15'
     scope: device
     title: SSL-VPN / HTTP stack buffer overflow via a custom protocol handler — DoS and potential RCE
     affected: SonicOS 6.5.4.6-79n and earlier, 6.5.1.11-4n and earlier, 6.0.5.3-93o and earlier, SonicOSv 6.5.4.4-44v-21-794 and earlier, 7.0.0.0-1

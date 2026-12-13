@@ -161,6 +161,9 @@ logs:
       - pkt_gen
       - pkt_len
     sample: '{ "timestamp" : "11/12-09:20:05.153899", "pkt_num" : 5, "proto" : "TCP", "pkt_gen" : "stream_tcp", "pkt_len" : 97, "dir" : "C2S", "src_ap" : "198.51.100.23:50284", "dst_ap" : "10.10.5.20:8080", "rule" : "1:58901:2", "action" : "would_drop", "msg" : "SERVER-OTHER Apache Log4j logging remote code execution attempt", "class" : "Attempted User Privilege Gain", "priority" : 1 }'
+cveWatch:
+  cpe:
+    - cpe:2.3:a:snort:snort
 cves:
   - id: CVE-2026-20043
     cvss: 9
@@ -196,6 +199,7 @@ cves:
     cvss: 10
     year: 2021
     kev: true
+    kevAdded: '2021-12-10'
     scope: traffic
     title: Log4Shell — JNDI injection in HTTP headers that Snort inspects
     affected: Apache Log4j 2.0-beta9 – 2.15.0 on servers behind the sensor
@@ -205,6 +209,7 @@ cves:
     cvss: 8.8
     year: 2017
     kev: true
+    kevAdded: '2022-02-10'
     scope: traffic
     title: EternalBlue — SMBv1 RCE (WannaCry / NotPetya) seen by Snort's SMB inspector
     affected: Windows SMBv1 servers without MS17-010
