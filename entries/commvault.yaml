@@ -5,9 +5,10 @@ short: Commvault
 vendor: Commvault
 category: netinfra
 status: full
-updated: '2026-11-16'
+updated: '2026-12-13'
 contributors:
   - wlinde
+  - ai-cve-backlog
 aka:
   - CommCell
   - Commvault Cloud
@@ -72,7 +73,33 @@ cveWatch:
       product: Web Server
   cpe:
     - cpe:2.3:a:commvault:commvault
-cves: []
+cves:
+  - id: CVE-2025-34028
+    cvss: 10
+    year: 2025
+    kev: true
+    kevAdded: '2025-05-02'
+    added: '2026-12-12'
+    scope: device
+    title: Command Center path traversal — unauthenticated remote code execution
+    affected: Commvault 11.38.0 – 11.38.19 (11.38 Innovation Release) on Linux and Windows, Command Center installations only
+    fixed: 11.38.20 with SP38-CU20-433 and SP38-CU20-436, or 11.38.25 with SP38-CU25-434 and SP38-CU25-438
+    advisory: https://documentation.commvault.com/securityadvisories/CV_2025_04_1.html
+    detect: The attack needs no login and the advisory gives no indicators, so the commvault_audit trail is not expected to show the upload itself. Use the web server or reverse proxy in front of Command Center and EDR on the Command Center host. After a compromise, look in commvault_audit for operations by usernames nobody recognises, or restores and schedule changes (operation, details) nobody asked for.
+    avoid: Update to 11.38.20 or 11.38.25 with the listed additional updates, and check under Additional Updates on each Command Center server that they are installed. If updating is not possible, Commvault says to isolate the Command Center installation from external network access. SaaS is patched by Commvault.
+  - id: CVE-2025-3928
+    cvss: 8.8
+    year: 2025
+    kev: true
+    kevAdded: '2025-04-28'
+    added: '2026-12-12'
+    scope: device
+    title: Web Server flaw — authenticated users can create and run webshells
+    affected: Commvault on Linux and Windows 11.36.0 – 11.36.45, 11.32.0 – 11.32.88, 11.28.0 – 11.28.140, 11.20.0 – 11.20.216 (CommServe, Web Servers, Command Center; not clients)
+    fixed: 11.36.46, 11.32.89, 11.28.141, 11.20.217
+    advisory: https://documentation.commvault.com/securityadvisories/CV_2025_03_1.html
+    detect: Exploitation needs valid Commvault credentials, so it starts with a sign-in. In commvault_audit, look for operation "User Logged in" for a username at an unusual time or with a Login from address in details that the user never used before. The article's "Drop sign-in and sign-out" optimization removes these rows in the pipeline, before they are stored, so this hunt needs that optimization left off. The webshell itself is not in the audit trail; use EDR or file monitoring on the Web Server and Command Center hosts.
+    avoid: Install the resolved maintenance release (11.36.46, 11.32.89, 11.28.141, 11.20.217 or later) on the CommServe, Web Servers and Command Center. Commvault notes exploitation needs internet access to the server, an unrelated compromise and legitimate credentials. SaaS is patched by Commvault.
 detections:
   - title: Restore started
     severity: high
@@ -87,6 +114,22 @@ detections:
       | project audittime, username, severity, operation, details
     mitre:
       - T1078
+  - title: Console sign-in from a new address
+    severity: medium
+    signals:
+      - operation
+      - username
+      - details
+    why: CVE-2025-3928 (KEV) needs legitimate Commvault credentials before the webshell is written, so a stolen account signing in from somewhere new is the first thing the audit trail can show. The details string of a sign-in names the source address. The "Drop sign-in and sign-out" optimization drops these rows in the pipeline before they reach the dataset, so this search finds nothing where that optimization is applied; use one or the other.
+    kql: |
+      dataset="commvault_logs"
+      | where sourcetype == "commvault_audit" and operation == "User Logged in"
+      | extract "Login from (?<src_ip>\S+)" from details
+      | summarize logins=count(), first_seen=min(_time) by username, src_ip
+      | sort by first_seen desc
+    mitre:
+      - T1078
+      - T1505.003
 optimizations:
   - title: Drop sign-in and sign-out
     saving: the session lines

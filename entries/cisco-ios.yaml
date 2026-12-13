@@ -11,9 +11,10 @@ aka:
 vendor: Cisco
 category: netinfra
 status: full
-updated: "2026-11-12"
+updated: '2026-12-13'
 contributors:
   - wlinde
+  - ai-cve-backlog
 tags:
   - router
   - switch
@@ -218,6 +219,18 @@ cves:
     affected: Cisco IOS and IOS XE releases from 2017 and earlier with SNMP enabled
     detect: SNMP traffic from the internet; unknown TFTP transfers of images or configs; modified IOS images on flash.
     avoid: Upgrade; SNMPv3 only with ACLs; no SNMP from untrusted networks.
+  - id: CVE-2008-4128
+    cvss: 8.1
+    year: 2008
+    kev: true
+    kevAdded: '2026-07-13'
+    added: '2026-12-12'
+    scope: device
+    title: HTTP administration cross-site request forgery — commands run at level 15 through a logged-in admin's browser
+    affected: Cisco IOS 12.4 (NVD names the 871 Integrated Services Router) with the HTTP Administration component; IOS 12.4 Mainline is retired, end of support 2016-01-31
+    advisory: https://www.cisco.com/c/en/us/obsolete/ios-nx-os-software/cisco-ios-software-releases-12-4-mainline.html
+    detect: Per NVD the forged requests go to /level/15/exec/- (a "show privilege" command) and /level/15/exec/-/configure/http (an "alias exec" command). With archive logging on, cisco_ios %PARSER-5-CFGLOG_LOGGEDCMD lines whose command starts with "alias exec", logged under an admin user at a time that admin was only browsing, are the likely trace (Cisco publishes no log indicator for this CVE); %SYS-5-CONFIG_I lines show who configured the device and from where. The request URLs themselves are not in the router's syslog.
+    avoid: 'There is no fix: IOS 12.4 Mainline is retired (end of support 2016-01-31). Move to a supported release or replace the device; CISA says to discontinue use if mitigations are unavailable.'
 detections:
   - title: Brute force against device management (SSH/Telnet)
     severity: high

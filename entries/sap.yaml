@@ -12,9 +12,10 @@ aka:
 vendor: SAP
 category: db
 status: full
-updated: "2026-11-12"
+updated: '2026-12-13'
 contributors:
   - wlinde
+  - ai-cve-backlog
 tags:
   - erp
   - database
@@ -213,6 +214,30 @@ cves:
     fixed: SAP Security Note 3627998 (August 2025)
     detect: "SAL: AUK RFC calls from user accounts that normally use SAP GUI only, followed by AU7/AUD user changes or AUW report starts by the same user; new SAP_ALL assignments."
     avoid: Apply note 3627998; restrict S_DMIS / S_RFC for dialog users; enable SAL RFC call events for non-technical users.
+  - id: CVE-2017-12637
+    cvss: 7.5
+    year: 2017
+    kev: true
+    kevAdded: '2025-03-19'
+    added: '2026-12-12'
+    scope: device
+    title: AS Java scheduler directory traversal — unauthenticated arbitrary file read
+    affected: SAP NetWeaver Application Server Java 7.50
+    advisory: https://me.sap.com/notes/3476549
+    detect: Neither sap_audit (ABAP Security Audit Log) nor sap_hana records AS Java HTTP requests, so these logs cannot show it. Look in the AS Java HTTP access log, ICM or Web Dispatcher logs for requests to scheduler/ui/js/ffffffffbca41eb4/UIUtilJavaScriptJS (the path NVD gives) with ".." in the query string.
+    avoid: Apply SAP Security Note 3476549 (the note CISA KEV references; NVD names the original note 2486657).
+  - id: CVE-2025-42884
+    cvss: 6.5
+    year: 2025
+    kev: true
+    kevAdded: '2026-11-20'
+    added: '2026-12-12'
+    scope: device
+    title: Enterprise Portal JNDI injection — unauthenticated disclosure or change of server information
+    affected: SAP NetWeaver Enterprise Portal EP-BASIS 7.50, EP-RUNTIME 7.50
+    advisory: https://me.sap.com/notes/3660969
+    detect: The portal runs on AS Java, which writes nothing to sap_audit or sap_hana, and SAP publishes no request pattern outside the note. The attacker passes JNDI environment properties or a lookup URL so the portal reaches an unintended JNDI provider; look in the AS Java HTTP access log or Web Dispatcher logs for unauthenticated portal requests carrying URLs or JNDI property names in parameters, and in firewall or proxy logs for outbound connections from the portal server to hosts it does not normally contact.
+    avoid: Apply SAP Security Note 3660969 (SAP Security Patch Day, November 2025).
 detections:
   - title: SAP logon brute force or password spraying
     severity: high

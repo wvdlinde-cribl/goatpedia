@@ -4,16 +4,17 @@ short: Firewall
 vendor: Checkpoint
 category: ngfw
 status: full
-updated: '2026-11-12'
+updated: '2026-12-13'
 contributors:
   - wlinde
+  - ai-cve-backlog
 aka:
   - checkpoint_quantum_firewall
   - Datadog integrations-core
 tags:
   - logtest
   - json
-summary: Checkpoint Quantum Firewall is logged by the Datadog integrations-core package checkpoint_quantum_firewall. The Pack Generator samples pool holds fixture events for 1 sourcetype. This article describes those fixtures and does not add CVE history.
+summary: Checkpoint Quantum Firewall is logged by the Datadog integrations-core package checkpoint_quantum_firewall. The Pack Generator samples pool holds fixture events for 1 sourcetype. This article describes those fixtures.
 sourcetypes:
   - st: checkpoint_quantum_firewall
     desc: 'Datadog integrations-core fixture, 5 events. Upstream: checkpoint_quantum_firewall/assets/logs/checkpoint-quantum-firewall_tests.yaml'
@@ -59,7 +60,20 @@ cveWatch:
       product: Security Gateway
   cpe:
     - cpe:2.3:o:checkpoint:quantum_security_gateway_firmware
-cves: []
+cves:
+  - id: CVE-2026-50751
+    cvss: 9.3
+    year: 2026
+    kev: true
+    kevAdded: '2026-06-08'
+    added: '2026-12-12'
+    scope: device
+    title: Remote Access / Mobile Access IKEv1 certificate validation flaw lets an attacker open a VPN session without a valid password
+    affected: 'Security Gateways R82.10 Jumbo Hotfix Take 19 or below, R82 Take 103 or below, R81.20 Take 141 or below, R81.10, R81 and R80.40 (EOS); Spark R80.20.X, R81.10.X, R82.00.X. Only when all apply: Remote Access VPN or Mobile Access is enabled, IKEv1 is enabled for remote access, the gateway accepts legacy Remote Access clients, and no machine certificate is demanded.'
+    fixed: R82.10 Jumbo Hotfix Take 24, R82 Take 107, R81.20 Take 146, R81.10 Take 187 (standalone hotfixes also offered for R81.20, R82 and R82.10); Spark R82.00.10 build 998002216 and R81.10.17 build 996004901
+    advisory: https://support.checkpoint.com/results/sk/sk185033
+    detect: 'In checkpoint_quantum_firewall, run Check Point''s hunt query: action "Key Install" events for "Quick Mode completion" (a completed IKEv1 Quick Mode exchange). Any before the hotfix or mitigation should be checked for unrecognised users or source addresses. Also match the source and destination addresses (dst in the sample) against the attacker IPs Check Point publishes in sk185033, searching at least 2026-05-07 to 2026-06-05 or the last 60 days. Turn on the IPS protection "IKEv1 Remote Access Authentication Bypass PoC Exploit (CVE-2026-50751)" to log attempts.'
+    avoid: 'Install the Jumbo Hotfix above. Until then apply one of Check Point''s mitigations and install policy: clear "Allow older clients to connect to this gateway" (VPN Clients and, if enabled, Mobile Access authentication); set Remote Access VPN authentication to IKEv2 only in Global properties; or make Machine Certificate Authentication mandatory. The IPS protection is not a remediation.'
 detections:
   - title: Checkpoint Quantum Firewall events arriving
     severity: low
@@ -69,6 +83,18 @@ detections:
       - rule_uid[1]
     why: Confirms this source is present. It is not a vulnerability claim.
     kql: '| where sourcetype == "checkpoint_quantum_firewall"'
+  - title: IKEv1 remote access Quick Mode completed (CVE-2026-50751 hunt)
+    severity: high
+    signals:
+      - action=Key Install
+      - Quick Mode completion
+    why: 'Check Point''s sk185033 hunt query for CVE-2026-50751: a completed IKEv1 Quick Mode exchange before the hotfix or mitigation is suspicious and should be checked for unrecognised users or source addresses. On a gateway set to IKEv2 only it should not appear at all.'
+    kql: |-
+      | where sourcetype == "checkpoint_quantum_firewall" and action == "Key Install"
+      | where _raw has "Quick Mode completion"
+    mitre:
+      - T1133
+      - T1190
 optimizations: []
 references:
   - title: DataDog/integrations-core checkpoint_quantum_firewall/assets

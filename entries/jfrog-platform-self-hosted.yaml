@@ -4,16 +4,17 @@ short: Hosted
 vendor: Jfrog
 category: saas
 status: full
-updated: '2026-11-12'
+updated: '2026-12-13'
 contributors:
   - wlinde
+  - ai-cve-backlog
 aka:
   - jfrog_platform_self_hosted
   - Datadog integrations-extras
 tags:
   - logtest_extras
   - json
-summary: Jfrog Platform Self Hosted is logged by the Datadog integrations-extras package jfrog_platform_self_hosted. The Pack Generator samples pool holds fixture events for 1 sourcetype. This article describes those fixtures and does not add CVE history.
+summary: Jfrog Platform Self Hosted is logged by the Datadog integrations-extras package jfrog_platform_self_hosted. The Pack Generator samples pool holds fixture events for 1 sourcetype. This article describes those fixtures.
 sourcetypes:
   - st: jfrog_platform_self_hosted
     desc: 'Datadog integrations-extras fixture, 20 events. Upstream: jfrog_platform_self_hosted/assets/logs/jfrog_platform_tests.yaml'
@@ -59,7 +60,59 @@ cveWatch:
       product: Artifactory
   cpe:
     - cpe:2.3:a:jfrog:artifactory
-cves: []
+cves:
+  - id: CVE-2026-82329
+    cvss: 9.8
+    year: 2026
+    kev: true
+    kevAdded: '2026-09-02'
+    added: '2026-12-12'
+    scope: device
+    title: Authentication bypass — unauthenticated administrative access
+    affected: Artifactory Self-Managed 7.111.4 and later on the 7.111, 7.117, 7.125, 7.133, 7.146 and 7.161 branches, before each branch's patched version, under default configuration
+    fixed: 7.111.21, 7.117.28, 7.125.20, 7.133.29, 7.146.38, 7.161.20
+    advisory: https://docs.jfrog.com/releases/docs/jfrog-security-advisories
+    detect: JFrog publishes no request pattern or log string for this. The jfrog_platform_self_hosted records are service logs (service_type, log_source, log_level, message), not a request or audit trail, so they will not show the bypass itself. Look at Artifactory's request and audit logs, or the reverse proxy in front, for administrative API calls from sources that are not your admins, and review new admin users, tokens and permission changes.
+    avoid: Upgrade to 7.111.21, 7.117.28, 7.125.20, 7.133.29, 7.146.38 or 7.161.20 (or later).
+  - id: CVE-2026-42016
+    cvss: 8.8
+    year: 2026
+    kev: true
+    kevAdded: '2026-09-11'
+    added: '2026-12-12'
+    scope: device
+    title: Token scope not checked — privilege escalation with a low-privilege token
+    affected: Artifactory Self-Hosted before 7.133.11
+    fixed: 7.133.11
+    advisory: https://docs.jfrog.com/releases/docs/jfrog-security-advisories
+    detect: The flaw is that Artifactory checks a token's signature and issuer but not its scope, so a valid low-scope token is used for actions it should not allow. The service records here do not carry the token or the action; use Artifactory's request and audit logs to find tokens or users performing admin or write actions outside their normal permissions.
+    avoid: Upgrade to 7.133.11 or later.
+  - id: CVE-2026-42018
+    cvss: 7.5
+    year: 2026
+    kev: true
+    kevAdded: '2026-09-11'
+    added: '2026-12-12'
+    scope: device
+    title: Internal anonymous-user token returned to unauthenticated callers
+    affected: Artifactory Self-Hosted before 7.111.20, and the 7.117, 7.125, 7.133 and 7.146 branches before 7.117.27, 7.125.19, 7.133.28 and 7.146.8, when anonymous access is disabled
+    fixed: 7.111.20, 7.117.27, 7.125.19, 7.133.28, 7.146.8
+    advisory: https://docs.jfrog.com/releases/docs/jfrog-security-advisories
+    detect: The service records here do not show token issuance to callers. Look in Artifactory's request logs or the reverse proxy for requests from unauthenticated sources that succeed against resources that need a login, which should not happen while anonymous access is disabled.
+    avoid: Upgrade to 7.111.20, 7.117.27, 7.125.19, 7.133.28 or 7.146.8 (or later).
+  - id: CVE-2026-66384
+    cvss: 5.3
+    year: 2026
+    kev: true
+    kevAdded: '2026-08-27'
+    added: '2026-12-12'
+    scope: device
+    title: Path traversal — authenticated write outside the Docker cache path
+    affected: Artifactory Self-Hosted before 7.146.35, and 7.161.x before 7.161.16, under specific remote-repository conditions
+    fixed: 7.146.35, 7.161.16
+    advisory: https://docs.jfrog.com/releases/docs/jfrog-security-advisories
+    detect: JFrog publishes no indicator. These service records do not show file writes; look at the Artifactory request log for Docker remote-repository requests with unusual paths from authenticated users, and at file-integrity or EDR monitoring on the Artifactory host for files written outside the Docker cache directory.
+    avoid: Upgrade to 7.146.35 or 7.161.16 (or later).
 detections:
   - title: Jfrog Platform Self Hosted events arriving
     severity: low

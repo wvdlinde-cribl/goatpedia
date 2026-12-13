@@ -5,9 +5,10 @@ short: FortiGate
 vendor: Fortinet
 category: ngfw
 status: full
-updated: "2026-11-12"
+updated: '2026-12-12'
 contributors:
   - wlinde
+  - ai-cve-backlog
 aka:
   - FortiOS
   - FortiGate-VM
@@ -271,16 +272,45 @@ cves:
     fixed: 6.0.5, 5.6.8, 5.4.13, 6.2.0
     detect: SSL-VPN logins (logid 0101039424 tunnel up) for many users from unfamiliar IPs; credential lists of 87,000 devices were leaked, so successful logins from new geographies even on patched boxes matter.
     avoid: Patch AND reset all SSL-VPN passwords that existed on a vulnerable version; enforce MFA.
-  - id: CVE-2024-3596
-    cvss: 9.0
-    year: 2024
-    kev: false
-    scope: traffic
-    title: Blast-RADIUS — MD5 Response Authenticator forgery in the RADIUS protocol the FortiGate uses for VPN/admin auth
-    affected: RADIUS over UDP/TCP without Message-Authenticator; FortiOS 7.6.0, 7.4.0–7.4.5, 7.2.0–7.2.10, 7.0 and 6.4 all
-    fixed: FortiOS 7.6.1, 7.4.6, 7.2.11 (enforce Message-Authenticator); RADIUS servers must be patched too
-    detect: Event logs for VPN/admin logins that succeed via RADIUS with no matching accept on the RADIUS server; after patching, RADIUS auth failures signal servers that do not send Message-Authenticator.
-    avoid: Use RADSEC (RADIUS over TLS) or EAP; patch both FortiGate and the RADIUS server; keep RADIUS on a protected management network.
+  - id: CVE-2025-24472
+    cvss: 8.1
+    year: 2025
+    kev: true
+    kevAdded: '2025-03-18'
+    added: '2026-12-12'
+    scope: device
+    title: Security Fabric (CSF) proxy request authentication bypass — super-admin on the downstream FortiGate
+    affected: FortiOS 7.0.0–7.0.16 with Security Fabric enabled; FortiProxy 7.2.0–7.2.12, 7.0.0–7.0.19. The attacker needs the serial numbers of the upstream and downstream devices
+    fixed: FortiOS 7.0.17; FortiProxy 7.2.13, 7.0.20
+    advisory: https://fortiguard.fortinet.com/psirt/FG-IR-24-535
+    detect: 'Same footprint as CVE-2024-55591 (Fortinet lists both in one advisory): admin logins in system event logs (fortigate_event, logid 0100032001) with ui="jsconsole(...)" from odd source IPs, then logid 0100044547 "Object attribute configured" with cfgpath="system.admin" and action="Add" for randomly named accounts, plus new local users. Also look for local users added to SSL-VPN groups and SSL-VPN tunnels (logid 0101039424) for those users soon after.'
+    avoid: 'Upgrade to 7.0.17 or later. Vendor workarounds: disable the HTTP/HTTPS admin interface or limit it with local-in policies to trusted source IPs, disable Security Fabric where it is not used, and use non-guessable admin names. After any exposure, review admin and local accounts.'
+  - id: CVE-2025-68686
+    cvss: 5.9
+    year: 2026
+    kev: true
+    kevAdded: '2026-07-27'
+    added: '2026-12-12'
+    scope: device
+    title: SSL-VPN symlink persistence — bypass of the fix that removed attackers' read-only root filesystem access
+    affected: FortiOS 7.6.0–7.6.1, 7.4.0–7.4.6, 7.2 all, 7.0 all (7.0 per the CVE record; the advisory table omits it), 6.4 all — with SSL-VPN enabled, on devices already compromised at filesystem level through another flaw
+    fixed: 7.6.2, 7.4.7 (7.2, 7.0 and 6.4 → migrate to a fixed release)
+    advisory: https://fortiguard.fortinet.com/psirt/FG-IR-25-934
+    detect: 'The FortiGate logs in this article do not show this: they carry no SSL-VPN portal request URLs, and the symlink (in the folder that serves SSL-VPN language files, per Fortinet''s April 2025 PSIRT blog) is a file on the box. What shows it is the earlier compromise — the crash, admin and outbound-session signs listed for CVE-2022-42475 and CVE-2024-21762 — and Fortinet''s AV/IPS engine, which flags and removes the original symlink. Treat any device that had SSL-VPN exposed on a vulnerable build as possibly read by the attacker.'
+    avoid: Upgrade to 7.6.2 or 7.4.7 or later (7.2, 7.0, 6.4 have no fix — migrate). Fortinet publishes a virtual patch, FG-VD-60389.0day, in FMWP database 26.033. Devices without SSL-VPN enabled are not affected. After a suspected compromise, treat all configuration as potentially compromised and follow Fortinet's recovery steps.
+  - id: CVE-2019-6693
+    cvss: 6.5
+    year: 2019
+    kev: true
+    kevAdded: '2025-06-25'
+    added: '2026-12-12'
+    scope: device
+    title: Hard-coded key in configuration backups — decrypts user passwords, key passphrases and the HA password
+    affected: FortiOS 6.2.0, 6.0.0–6.0.6, 5.6.10 and earlier (FortiManager / FortiAnalyzer are the same advisory but a separate CVE, CVE-2020-9289)
+    fixed: FortiOS 6.2.1, 6.0.7, 5.6.11
+    advisory: https://fortiguard.fortinet.com/psirt/FG-IR-19-007
+    detect: 'Decryption happens offline, so no log shows it. The logs show who obtained a configuration — admin logins (fortigate_event, logid 0100032001) from unexpected sources or ui values, and the config-download signs of CVE-2022-40684 — and what happens after: SSL-VPN tunnels (logid 0101039424) for users whose passwords were in a leaked backup, from new source IPs (remip).'
+    avoid: Upgrade and enable private-data-encryption (config system global, set private-data-encryption enable); always set a password on configuration backups; do not share configurations publicly — Fortinet treats exposed ENC data as readily decryptable.
 detections:
   - title: SSL-VPN brute force / password spray
     severity: high

@@ -5,9 +5,10 @@ short: F5 BIG-IP
 vendor: F5
 category: netinfra
 status: full
-updated: '2026-11-16'
+updated: '2026-12-12'
 contributors:
   - wlinde
+  - ai-cve-backlog
 aka:
   - BIG-IP LTM
   - Local Traffic Manager
@@ -70,7 +71,46 @@ cveWatch:
   cpe:
     - cpe:2.3:a:f5:big-ip_local_traffic_manager
     - cpe:2.3:a:f5:big-ip_access_policy_manager
-cves: []
+cves:
+  - id: CVE-2026-145717
+    cvss: 9.8
+    year: 2026
+    kev: true
+    kevAdded: '2026-12-09'
+    added: '2026-12-12'
+    scope: device
+    title: APM VDI eval injection — unauthenticated code execution in TMM
+    affected: BIG-IP APM 17.1.0 – 17.1.3, 17.5.0 – 17.5.1, 21.1.0 when APM is provisioned and a VDI profile is configured (other modules not vulnerable)
+    fixed: Engineering hotfixes only so far, on 17.1.3.6, 17.1.3.7, 17.5.1.10, 17.5.1.11 and 21.1.0.4
+    advisory: https://my.f5.com/manage/s/article/K000163963
+    detect: 'The request log on the APM virtual server shows who sent requests (client_ip, uri, status) but not the payload. F5''s indicators are in logs this article does not collect: /var/log/ltm lines "info soap[<PID>]: src=127.0.0.1, user=" with an empty user near "iControlPortal.cgi ==> /usr/bin/bigstart start wocplugin", "TCL error: PLUGIN" with "invalid command name", and TMM SIGSEGV with "Fault address: 0x4". F5 notes the empty-user soap line can appear in normal operation and that Tcl errors and crashes are triage signals only. Changes under /etc/bigstart/scripts/ (wocplugin, wocplugin.startup.pre) show in the F5 System Scanner.'
+    avoid: Install the engineering hotfix for your build, or ask F5 Support for the iRule mitigation. If compromise is suspected, follow K11438344 — isolate the system, clean install, and restore a configuration backup that is not infected.
+  - id: CVE-2026-94127
+    cvss: 9.8
+    year: 2026
+    kev: true
+    kevAdded: '2026-09-22'
+    added: '2026-12-12'
+    scope: device
+    title: APM OAuth Authorization Server heap overflow — unauthenticated remote code execution
+    affected: BIG-IP APM 17.1.0 – 17.1.3, 17.5.0 – 17.5.1, 21.1.0 configured as an OAuth Authorization Server (OAuth client / resource server only is not affected)
+    fixed: 17.1.3.6, 17.5.1.10, 21.1.0.3 (engineering hotfixes for 17.1.3.5, 17.5.1.9, 21.1.0.2)
+    advisory: https://my.f5.com/manage/s/article/K000162605
+    detect: 'Not in the request log beyond request volume per client_ip to the APM virtual server. F5''s indicators, close in time: ten or more /var/log/apm 01990004 "Request UserInfo … failed. Error Code (invalid_token)" lines (especially from one IP), then suspicious commands in /var/log/audit, then a TMM SIGABRT and core file. tmctl global_oauth_stat total_failed rising without a reason is the counter to watch.'
+    avoid: Upgrade to a fixed release or engineering hotfix, or apply F5's iRule mitigation (from F5 Support) to the APM virtual server until you can.
+  - id: CVE-2025-53521
+    cvss: 9.8
+    year: 2025
+    kev: true
+    kevAdded: '2026-03-27'
+    added: '2026-12-12'
+    scope: device
+    title: APM access policy stack overflow in apmd — remote code execution (first published as DoS)
+    affected: BIG-IP APM 15.1.0 – 15.1.10, 16.1.0 – 16.1.6, 17.1.0 – 17.1.2, 17.5.0 – 17.5.1 with an access policy on a virtual server
+    fixed: 15.1.10.8, 16.1.6.1, 17.1.3, 17.5.1.3
+    advisory: https://my.f5.com/manage/s/article/K000156741
+    detect: 'Not in the request log; F5 notes the attacker''s HTTP/S traffic uses 201 or 401 responses with CSS content type, which only partly shows as status here. F5''s indicators (K000160486): restjavad-audit entries with user local/f5hubblelcdadmin, method POST, uri .../mgmt/tm/util/bash from localhost; /var/log/audit cmd_data=run util bash for the same user; auditd "setenforce" (SELinux off); /run/bigtlog.pipe or /run/bigstart.ltm on disk and changed httpd, umount or apmd64 binaries.'
+    avoid: 'Upgrade — F5 lists no mitigation. Any system that ever ran a vulnerable version: run the F5 System Scanner and check the K000160486 indicators. If compromised, rebuild the configuration from a known-good source; UCS backups can carry the malware.'
 detections:
   - title: Repeated client errors on the virtual server
     severity: medium

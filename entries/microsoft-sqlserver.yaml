@@ -5,9 +5,10 @@ short: SQL Server
 vendor: Microsoft
 category: db
 status: full
-updated: '2026-11-16'
+updated: '2026-12-13'
 contributors:
   - wlinde
+  - ai-cve-backlog
 aka:
   - MSSQL
   - SQL Server
@@ -67,7 +68,20 @@ cveWatch:
       product: SQL Server
   cpe:
     - cpe:2.3:a:microsoft:sql_server
-cves: []
+cves:
+  - id: CVE-2019-1068
+    cvss: 8.8
+    year: 2019
+    kev: true
+    kevAdded: '2026-08-26'
+    added: '2026-12-12'
+    scope: device
+    title: Database engine internal-function handling — code execution as the SQL Server service account by an authenticated user
+    affected: SQL Server 2014 SP2 and SP3, 2016 SP1 and SP2, 2017 (including 2017 on Linux and in Linux containers). Vulnerable builds per the advisory's ranges, e.g. 2017 GDR 14.0.1000.169–14.0.2014.14, 2017 CU 14.0.3006.16–14.0.3162.1
+    fixed: July 2019 security updates — 2014 SP2 KB4505217 (GDR) / KB4505419 (CU); 2014 SP3 KB4505218 / KB4505422; 2016 SP1 KB4505219 / KB4505221; 2016 SP2 KB4505220 / KB4505222; 2017 KB4505224 / KB4505225
+    advisory: https://msrc.microsoft.com/update-guide/vulnerability/CVE-2019-1068
+    detect: 'The crafted query is not written to the error log. What the log does show is exposure: the startup banner (microsoft_sqlserver message, e.g. "Microsoft SQL Server 2017 ... - 14.0.xxxx") names the version and build, so instances still inside the advisory''s vulnerable ranges can be listed. The attacker must be authenticated, so with login auditing on, failed-login bursts ("Login failed") or successful logins from unexpected clients before the attack are the signs available here; the code itself runs as the service account, which EDR on the host sees.'
+    avoid: Install the July 2019 security update for your baseline (GDR or CU, per the advisory's table). Unsupported baselines get no update; upgrade to a supported service pack or release.
 detections:
   - title: SQL Server login failed
     severity: medium

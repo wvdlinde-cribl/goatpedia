@@ -4,16 +4,17 @@ short: Fortinet Web
 vendor: Fortinet
 category: netinfra
 status: full
-updated: '2026-11-12'
+updated: '2026-12-13'
 contributors:
   - wlinde
+  - ai-cve-backlog
 aka:
   - fortinet_web
   - Splunk Connect for Syslog
 tags:
   - sc4s
   - kv
-summary: Fortinet Web is logged by the Splunk Connect for Syslog package fortinet_web. The Pack Generator samples pool holds fixture events for 1 sourcetype. This article describes those fixtures and does not add CVE history.
+summary: Fortinet Web is logged by the Splunk Connect for Syslog package fortinet_web. The Pack Generator samples pool holds fixture events for 1 sourcetype. This article describes those fixtures.
 sourcetypes:
   - st: fortinet_fortiweb
     desc: 'Splunk Connect for Syslog fixture, 6 events. Upstream: tests/test_fortinet_web.py'
@@ -59,7 +60,46 @@ cveWatch:
       product: FortiWeb
   cpe:
     - cpe:2.3:a:fortinet:fortiweb
-cves: []
+cves:
+  - id: CVE-2025-64446
+    cvss: 9.8
+    year: 2025
+    kev: true
+    kevAdded: '2025-11-14'
+    added: '2026-12-12'
+    scope: device
+    title: Relative path traversal — unauthenticated attacker runs administrative commands
+    affected: FortiWeb 8.0.0–8.0.1, 7.6.0–7.6.4, 7.4.0–7.4.9, 7.2.0–7.2.11, 7.0.0–7.0.11 (6.4 not affected)
+    fixed: 8.0.2, 7.6.5, 7.4.10, 7.2.12, 7.0.12
+    advisory: https://fortiguard.fortinet.com/psirt/FG-IR-25-910
+    detect: 'Fortinet publishes no log indicator, and the crafted HTTP(S) request itself is not in the fortinet_fortiweb event log. What the log can show is what the attacker does with admin rights: system events (type=event, subtype=system) with action=login status=success for a user value no administrator owns, or from an address in msg ("login successfully from GUI(...)") that is not an admin workstation. Fortinet''s advice after upgrading is to review the configuration and logs for unexpected changes or unauthorized administrator accounts. The web server or WAF in front of the management interface is the place to see the request.'
+    avoid: 'Upgrade to 8.0.2, 7.6.5, 7.4.10, 7.2.12 or 7.0.12 or later. Fortinet''s workaround until then: disable HTTP or HTTPS on internet-facing interfaces; the risk is much lower when the management interface is reachable only internally.'
+  - id: CVE-2025-25257
+    cvss: 9.8
+    year: 2025
+    kev: true
+    kevAdded: '2025-07-18'
+    added: '2026-12-12'
+    scope: device
+    title: Unauthenticated SQL injection through crafted HTTP or HTTPS requests
+    affected: FortiWeb 7.6.0–7.6.3, 7.4.0–7.4.7, 7.2.0–7.2.10, 7.0.0–7.0.10 (6.4 not affected)
+    fixed: 7.6.4, 7.4.8, 7.2.11, 7.0.11
+    advisory: https://fortiguard.fortinet.com/psirt/FG-IR-25-151
+    detect: The fortinet_fortiweb event log does not record the injected request, and Fortinet publishes no log indicator. Look at the HTTP(S) access to the administrative interface from the firewall or proxy in front of it, and in this log for admin logins (type=event, subtype=system, action=login) by unknown user values or from unexpected GUI addresses after such access.
+    avoid: Upgrade to 7.6.4, 7.4.8, 7.2.11 or 7.0.11 or later. Fortinet's workaround is to disable the HTTP/HTTPS administrative interface.
+  - id: CVE-2025-58034
+    cvss: 7.2
+    year: 2025
+    kev: true
+    kevAdded: '2025-11-18'
+    added: '2026-12-12'
+    scope: device
+    title: Authenticated OS command injection through crafted HTTP requests or CLI commands
+    affected: FortiWeb 8.0.0–8.0.1, 7.6.0–7.6.5, 7.4.0–7.4.10, 7.2.0–7.2.11, 7.0.0–7.0.11 (6.4 not affected)
+    fixed: 8.0.2, 7.6.6, 7.4.11, 7.2.12, 7.0.12
+    advisory: https://fortiguard.fortinet.com/psirt/FG-IR-25-513
+    detect: 'The attacker needs an authenticated session, so the fortinet_fortiweb event log shows the login that came first: type=event, subtype=system, action=login, with user and ui (GUI or CLI) and the source in msg. Logins by accounts that should not exist or from unexpected sources are the signal; the command execution itself is not logged here. Fortinet publishes no log indicator.'
+    avoid: Upgrade to 8.0.2, 7.6.6, 7.4.11, 7.2.12 or 7.0.12 or later. Fortinet lists no workaround.
 detections:
   - title: Fortinet Web events arriving
     severity: low

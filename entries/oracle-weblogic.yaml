@@ -5,9 +5,10 @@ short: WebLogic
 vendor: Oracle
 category: db
 status: full
-updated: '2026-11-16'
+updated: '2026-12-13'
 contributors:
   - wlinde
+  - ai-cve-backlog
 aka:
   - WebLogic
   - Oracle Fusion Middleware WebLogic
@@ -70,7 +71,33 @@ cveWatch:
       product: WebLogic
   cpe:
     - cpe:2.3:a:oracle:weblogic_server
-cves: []
+  ignore:
+    - CVE-2026-21962
+cves:
+  - id: CVE-2020-2883
+    cvss: 9.8
+    year: 2020
+    kev: true
+    kevAdded: '2025-01-07'
+    added: '2026-12-12'
+    scope: device
+    title: Unauthenticated takeover over T3 or IIOP (Core)
+    affected: Oracle WebLogic Server 10.3.6.0.0, 12.1.3.0.0, 12.2.1.3.0, 12.2.1.4.0
+    advisory: https://www.oracle.com/security-alerts/cpuapr2020.html
+    detect: The attack uses the T3 or IIOP protocols, not HTTP, so oracle_weblogic_access (the HTTP access log) does not record it. Look at network or firewall logs for T3/IIOP connections to the WebLogic listen ports from sources that are not application clients or admins, and at EDR on the server for child processes of the WebLogic Java process.
+    avoid: Apply the April 2020 Critical Patch Update (or a later one) for WebLogic Server.
+  - id: CVE-2024-21182
+    cvss: 7.5
+    year: 2024
+    kev: true
+    kevAdded: '2026-06-01'
+    added: '2026-12-12'
+    scope: device
+    title: Unauthenticated read of WebLogic data over T3 or IIOP (Core)
+    affected: Oracle WebLogic Server 12.2.1.4.0, 14.1.1.0.0
+    advisory: https://www.oracle.com/security-alerts/cpujul2024.html
+    detect: T3 and IIOP traffic is not in oracle_weblogic_access. Use network or firewall logs for T3/IIOP connections to the WebLogic listen ports from unexpected sources.
+    avoid: Apply the July 2024 Critical Patch Update (or a later one) for WebLogic Server.
 detections: []
 optimizations:
   - title: Drop static resource requests

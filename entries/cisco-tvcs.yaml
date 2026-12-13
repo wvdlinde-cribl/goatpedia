@@ -4,16 +4,17 @@ short: Cisco Tvcs
 vendor: Cisco
 category: netinfra
 status: full
-updated: '2026-11-12'
+updated: '2026-12-13'
 contributors:
   - wlinde
+  - ai-cve-backlog
 aka:
   - cisco_tvcs
   - Splunk Connect for Syslog
 tags:
   - sc4s
   - kv
-summary: Cisco Tvcs is logged by the Splunk Connect for Syslog package cisco_tvcs. The Pack Generator samples pool holds fixture events for 1 sourcetype. This article describes those fixtures and does not add CVE history.
+summary: Cisco Tvcs is logged by the Splunk Connect for Syslog package cisco_tvcs. The Pack Generator samples pool holds fixture events for 1 sourcetype. This article describes those fixtures.
 sourcetypes:
   - st: cisco_tvcs
     desc: 'Splunk Connect for Syslog fixture, 2 events. Upstream: tests/test_cisco_tvcs.py'
@@ -62,7 +63,20 @@ cveWatch:
   cpe:
     - cpe:2.3:a:cisco:expressway
     - cpe:2.3:a:cisco:telepresence_video_communication_server
-cves: []
+cves:
+  - id: CVE-2026-76466
+    cvss: 9.8
+    year: 2026
+    kev: true
+    kevAdded: '2026-11-20'
+    added: '2026-12-12'
+    scope: device
+    title: Clustered Expressway database service — persistent cookies and unchecked client certificates give root command execution
+    affected: Expressway-C and Expressway-E (virtual and appliance) configured in a cluster, X15.5.3 and earlier; X14 and earlier must migrate
+    fixed: X15.5.20
+    advisory: https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-vcs-static-cred-hr7EWZ8t
+    detect: The cisco_tvcs lines this article describes are SIP signalling (Module="network.sip", Src-ip, Detail) and cannot show it; the attack is RPC calls to the cluster database service, and Cisco publishes no indicator. Use firewall logs for connections to the Expressway from hosts that are not its own cluster peers, and look for unexpected outbound connections from the Expressway.
+    avoid: Upgrade to X15.5.20 or later (X14 and earlier → migrate to a fixed release). Cisco lists no workaround; Cisco lists only devices configured in a cluster as vulnerable.
 detections:
   - title: Cisco Tvcs events arriving
     severity: low

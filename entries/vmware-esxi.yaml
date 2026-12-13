@@ -11,9 +11,10 @@ aka:
 vendor: Broadcom (VMware)
 category: os
 status: full
-updated: "2026-11-12"
+updated: '2026-12-13'
 contributors:
   - wlinde
+  - ai-cve-backlog
 tags:
   - hypervisor
   - virtualization
@@ -199,16 +200,6 @@ cves:
     fixed: ESXi80U3-24022510 (8.0); no patch for 7.0 — workaround only
     detect: hostd logins by AD users who were never granted host permissions; AD event 4727/4728 creating or adding to "ESX Admins" shortly before; used by Akira and Black Basta.
     avoid: Set Config.HostAgent.plugins.hostsvc.esxAdminsGroupAutoAdd=false, clear esxAdminsGroup, remove the group's Admin permission; prefer vCenter-only management.
-  - id: CVE-2021-21974
-    cvss: 8.8
-    year: 2021
-    kev: false
-    scope: device
-    title: OpenSLP heap overflow — remote code execution over port 427 (ESXiArgs ransomware wave, 2023)
-    affected: ESXi 7.0 before ESXi70U1c-17325551, 6.7 before ESXi670-202102401-SG, 6.5 before ESXi650-202102101-SG
-    fixed: ESXi70U1c-17325551, ESXi670-202102401-SG, ESXi650-202102101-SG
-    detect: Inbound connections to 427/tcp,udp; slpd crashes in syslog.log; .args / .vmdk encryption artefacts and a replaced index.html ransom note.
-    avoid: Disable the SLP service (esxcli system slp set --enable=false); never expose management to the internet; patch.
   - id: CVE-2023-34048
     cvss: 9.8
     year: 2023
@@ -231,6 +222,45 @@ cves:
     fixed: VMware Tools 12.2.5
     detect: hostd tasks GuestOperationsManager / StartProgramInGuest / InitiateFileTransferToGuest without matching guest credentials; vmtoolsd child processes inside VMs.
     avoid: Upgrade VMware Tools; disable guest operations where not needed; protect the host first.
+  - id: CVE-2026-59310
+    cvss: 9.8
+    year: 2026
+    kev: true
+    kevAdded: '2026-08-18'
+    added: '2026-12-12'
+    scope: device
+    title: vCenter Syslog server directory traversal — unauthenticated code execution
+    affected: vCenter 8.0 (before 8.0 U3k / 8.0 U2f), vCenter 9.0.x and 9.1.x in VCF / VVF, vCenter 7.0, VCF 5.x, Telco Cloud Platform and Infrastructure
+    fixed: vCenter 8.0 U3k, 8.0 U2f, 9.0.2.0100, 9.1.0.0300; VCF 5.x async patch to 8.0 U3k (KB88287)
+    advisory: https://support.broadcom.com/web/ecx/support-content-notification/-/external/content/SecurityAdvisories/0/38017
+    detect: 'The flaw is on vCenter, and the ESXi logs in this article do not see it; Broadcom publishes no indicators. What the hosts do show is the follow-up when vCenter is controlled: in vmware:esxlog:Hostd, tasks such as power off, snapshot removal or configuration changes outside change windows, and SSH being turned on (vmw_syslog vob = vob.user.ssh.session.opened, then vmware:esxlog:shell commands by user). CISA lists the CVE as used in ransomware campaigns (KEV "Known"), while Broadcom''s VMSA-2026-0006 FAQ says it has no information that the issues were exploited in the wild.'
+    avoid: Install vCenter 8.0 U3k, 8.0 U2f, 9.0.2.0100 or 9.1.0.0300 (or later); Broadcom states there is no workaround. vCenter 7.0 needs an extended-support patch from Broadcom.
+  - id: CVE-2026-123890
+    cvss: 9.8
+    year: 2026
+    kev: true
+    kevAdded: '2026-11-20'
+    added: '2026-12-12'
+    scope: device
+    title: vCenter Directory Service (VMDir) authentication bypass — unauthenticated access
+    affected: vCenter 8.0 before 8.0 U3m, vCenter 9.0.x before 9.0.2.0200, 9.1.x before 9.1.1.0200, VCF 5.x before 5.2.5, vCenter 7.0, Telco Cloud Platform and Infrastructure
+    fixed: vCenter 8.0 U3m, 9.0.2.0200, 9.1.1.0200; VCF 5.2.5
+    advisory: https://support.broadcom.com/web/ecx/support-content-notification/-/external/content/SecurityAdvisories/0/39495
+    detect: 'The bypass is on vCenter, and the ESXi logs in this article do not see it; Broadcom publishes no indicators. On the hosts, watch for what an attacker does through vCenter afterwards: vmware:esxlog:Hostd tasks such as power off and snapshot removal at unusual times, and SSH being enabled and used (vob.user.ssh.session.opened, vmware:esxlog:shell commands). Use vCenter''s own events and EDR on the appliance for the bypass itself.'
+    avoid: Install vCenter 8.0 U3m, 9.0.2.0200 or 9.1.1.0200 (VCF 5.x 5.2.5); Broadcom states there is no workaround. The FAQ says the later VMSA-2026-0011 vCenter versions also contain this fix.
+  - id: CVE-2024-37079
+    cvss: 9.8
+    year: 2024
+    kev: true
+    kevAdded: '2026-01-23'
+    added: '2026-12-12'
+    scope: device
+    title: vCenter Server DCERPC heap overflow — unauthenticated remote code execution
+    affected: vCenter Server 7.0 and 8.0; Cloud Foundation 4.x and 5.x
+    fixed: vCenter Server 8.0 U2d, 8.0 U1e, 7.0 U3r
+    advisory: https://support.broadcom.com/web/ecx/support-content-notification/-/external/content/SecurityAdvisories/0/24453
+    detect: A crafted DCERPC packet to vCenter, which ESXi logs do not record; the advisory gives no indicators. Watch DCERPC traffic to vCenter from outside the management network and use EDR on the appliance. On the hosts, the same follow-up signals as CVE-2023-34048 (unexpected Hostd tasks, SSH enabled).
+    avoid: Update to vCenter 8.0 U2d, 8.0 U1e or 7.0 U3r (or later); Broadcom found in-product workarounds not viable.
 detections:
   - title: ESXi Shell / SSH enabled and used
     severity: high

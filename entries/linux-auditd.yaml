@@ -11,9 +11,10 @@ aka:
 vendor: Linux kernel / Red Hat
 category: os
 status: full
-updated: "2026-11-12"
+updated: '2026-12-13'
 contributors:
   - wlinde
+  - ai-cve-backlog
 tags:
   - linux
   - audit
@@ -212,6 +213,45 @@ cves:
     affected: xz-utils 5.6.0 and 5.6.1 (mostly rolling and pre-release distributions)
     detect: sshd (exe=/usr/sbin/sshd) spawning shells or commands for connections that have no USER_LOGIN success record; unusual CPU time in sshd pre-auth.
     avoid: Downgrade xz-utils to 5.4.x as the distributions advised; audit execve with ppid=sshd; restrict SSH exposure.
+  - id: CVE-2026-31431
+    cvss: 7.8
+    year: 2026
+    kev: true
+    kevAdded: '2026-05-01'
+    added: '2026-12-12'
+    scope: device
+    title: '"Copy Fail" — algif_aead page-cache write lets a local user become root'
+    affected: Linux kernel 4.14 up to 5.10.253, 5.11 – 5.15.203, 5.16 – 6.1.169, 6.2 – 6.6.136, 6.7 – 6.12.84, 6.13 – 6.18.21, 6.19 – 6.19.11, and 7.0 release candidates (NVD ranges); all major distributions
+    fixed: 5.10.254, 5.15.204, 6.1.170, 6.6.137, 6.12.85, 6.18.22, 6.19.12 (and distribution kernel updates)
+    advisory: https://access.redhat.com/security/cve/CVE-2026-31431
+    detect: 'The exploit (public, a short Python script) opens an AF_ALG crypto socket and uses splice() to corrupt the in-memory copy of a setuid binary, so the file on disk is unchanged and file-integrity checks miss it. auditd sees the syscalls only if you add rules for them. Without such rules, the auditd SYSCALL record of the result is what shows: a setuid binary run by a normal user (auid not 0 or 4294967295) ending with euid=0 and no sudo or su authentication in linux_auditd_log. The public proof of concept is a Python script, so a python3 process from the same auid just before is a further hint (EXECVE a0..aN in linux_audit). The existing "Root process from a non-root login without sudo" detection excludes comm su and sudo, so a corrupted su is missed there; check su runs to euid=0 that have no USER_AUTH res=success just before.'
+    avoid: 'Update the kernel to a fixed release or your distribution''s fixed package. Red Hat''s interim mitigation (RHSB-2026-002), where you cannot patch yet, is a boot argument that blocks the affected code: initcall_blacklist=algif_aead_init, or af_alg_init, or crypto_authenc_esn_module_init (Red Hat warns of possible performance impact), plus hardening that limits local access. The researchers (Xint) also suggest blocking AF_ALG socket creation with seccomp, or blacklisting the algif_aead module where it is not built in.'
+  - id: CVE-2023-0386
+    cvss: 7.8
+    year: 2023
+    kev: true
+    kevAdded: '2025-06-17'
+    added: '2026-12-12'
+    scope: device
+    title: OverlayFS copy-up of a setuid or capable file — local privilege escalation
+    affected: Linux kernel 5.11 up to 5.15.90, 5.16 up to 6.1.8, and 6.2 release candidates (NVD ranges); RHEL from 8.6
+    fixed: 5.15.91, 6.1.9 (and distribution kernel updates)
+    advisory: https://access.redhat.com/security/cve/cve-2023-0386
+    detect: The user copies a setuid or capable file from a nosuid mount (such as a FUSE mount) into an overlay mount and runs it. In auditd, look for SYSCALL records where a normal user (auid not 0 or 4294967295) runs an exe from a user-writable path and the process has euid=0, after that user's mount or unshare activity if you audit those syscalls. The existing "Root process from a non-root login without sudo" detection covers the result.
+    avoid: Update the kernel. Red Hat's mitigation is to stop the overlay module from loading (blacklist it).
+  - id: CVE-2022-0492
+    cvss: 7.8
+    year: 2022
+    kev: true
+    kevAdded: '2026-06-02'
+    added: '2026-12-12'
+    scope: device
+    title: cgroups v1 release_agent — privilege escalation and container escape
+    affected: Linux kernel 2.6.24 up to 4.9.300, 4.10 – 4.14.265, 4.15 – 4.19.228, 4.20 – 5.4.176, 5.5 – 5.10.96, 5.11 – 5.15.19, 5.16 – 5.16.5 (NVD ranges)
+    fixed: 4.9.301, 4.14.266, 4.19.229, 5.4.177, 5.10.97, 5.15.20, 5.16.6 (and distribution kernel updates)
+    advisory: https://access.redhat.com/security/cve/cve-2022-0492
+    detect: The escape writes a program path into a cgroup v1 release_agent file and the kernel then runs that program as root on the host. auditd shows the write only with a watch rule on release_agent files; without one, look in auditd SYSCALL records for a root process (uid=0, auid unset or of a container user) whose exe is a script in an unusual path, and in linux_audit EXECVE for mount commands of cgroup inside containers.
+    avoid: Update the kernel. Red Hat states SELinux in enforcing mode (the default on OpenShift nodes and required on Red Hat Virtualization hosts) blocks the escape; it lists no other mitigation.
 detections:
   - title: Download and execute from temporary paths
     severity: high

@@ -5,9 +5,10 @@ short: macOS
 vendor: Apple
 category: saas
 status: full
-updated: '2026-11-16'
+updated: '2026-12-13'
 contributors:
   - wlinde
+  - ai-cve-backlog
 aka:
   - macOS
   - Mac OS X
@@ -145,7 +146,33 @@ cveWatch:
   kev:
     - vendor: Apple
       product: macOS
-cves: []
+cves:
+  - id: CVE-2026-65400
+    cvss: 9.8
+    year: 2026
+    kev: true
+    kevAdded: '2026-08-18'
+    added: '2026-12-12'
+    scope: device
+    title: Screen Sharing authentication bypass — network attacker signs in without valid credentials
+    affected: macOS Tahoe before 26.6.1, Sequoia before 15.7.9, Sonoma before 14.8.9
+    fixed: macOS Tahoe 26.6.1, Sequoia 15.7.9, Sonoma 14.8.9
+    advisory: https://support.apple.com/en-us/148170
+    detect: 'Apple publishes no indicators. The unified log can show the session but not the flaw: in macos_network_activity, inbound connections whose processImagePath is the Screen Sharing service, from addresses outside your admin network; in macos_authentication, a session on that Mac with no matching sign-in by a known user. Neither is specific to the exploit. The CVSS score is CISA-ADP''s (NVD has not scored it).'
+    avoid: Update to macOS Tahoe 26.6.1, Sequoia 15.7.9 or Sonoma 14.8.9 (or later). Apple gives no workaround.
+  - id: CVE-2025-43300
+    cvss: 10
+    year: 2025
+    kev: true
+    kevAdded: '2025-08-21'
+    added: '2026-12-12'
+    scope: device
+    title: ImageIO out-of-bounds write — memory corruption from a malicious image file
+    affected: macOS Sequoia before 15.6.1, Sonoma before 14.7.8, Ventura before 13.7.8 (also iOS and iPadOS)
+    fixed: macOS Sequoia 15.6.1, Sonoma 14.7.8, Ventura 13.7.8
+    advisory: https://support.apple.com/en-us/124927
+    detect: Apple publishes no indicators, and processing an image leaves no specific message in these unified-log streams. Use EDR and crash reports on the Mac, and inventory macOS versions to find unpatched machines. The CVSS score is CISA-ADP's (NVD has not scored it).
+    avoid: Update to macOS Sequoia 15.6.1, Sonoma 14.7.8 or Ventura 13.7.8 (or later). Apple gives no workaround.
 detections: []
 optimizations:
   - title: Drop Info and Debug messages

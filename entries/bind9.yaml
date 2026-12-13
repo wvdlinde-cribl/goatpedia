@@ -4,16 +4,17 @@ short: Bind9
 vendor: Bind9
 category: dns
 status: full
-updated: '2026-11-12'
+updated: '2026-12-13'
 contributors:
   - wlinde
+  - ai-cve-backlog
 aka:
   - bind9
   - Datadog integrations-extras
 tags:
   - logtest_extras
   - text
-summary: Bind9 is logged by the Datadog integrations-extras package bind9. The Pack Generator samples pool holds fixture events for 1 sourcetype. This article describes those fixtures and does not add CVE history.
+summary: Bind9 is logged by the Datadog integrations-extras package bind9. The Pack Generator samples pool holds fixture events for 1 sourcetype. This article describes those fixtures.
 sourcetypes:
   - st: bind9
     desc: 'Datadog integrations-extras fixture, 7 events. Upstream: bind9/assets/logs/bind9_tests.yaml'
@@ -57,7 +58,20 @@ cveWatch:
       product: BIND
   cpe:
     - cpe:2.3:a:isc:bind
-cves: []
+cves:
+  - id: CVE-2015-5477
+    cvss: 7.5
+    year: 2015
+    kev: true
+    kevAdded: '2026-10-08'
+    added: '2026-12-12'
+    scope: device
+    title: Crafted TKEY query makes named exit with a REQUIRE assertion failure (denial of service)
+    affected: BIND 9.1.0 through 9.8.x, 9.9.0 through 9.9.7-P1, 9.10.0 through 9.10.2-P2; recursive and authoritative servers
+    fixed: 9.9.7-P2, 9.10.2-P3
+    advisory: https://web.archive.org/web/20150729014733/https://kb.isc.org/article/AA-01272
+    detect: 'bind9: the fixture is the query log, one line in message per query ("query: <name> IN <type>"). ISC documents no log line for the attack and says the faulty code runs early in packet handling, before ACL checks, so do not count on a TKEY query line being written. The visible result is that named exits (ISC: the REQUIRE assertion failure causes BIND to exit), so watch for the bind9 stream going silent from a server and for named restarts in your host or service monitoring.'
+    avoid: Upgrade to 9.9.7-P2 or 9.10.2-P3 or later. ISC lists no workaround; ACLs and configuration options limiting service do not prevent it.
 detections:
   - title: Bind9 events arriving
     severity: low

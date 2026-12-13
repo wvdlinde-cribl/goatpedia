@@ -5,9 +5,10 @@ short: Windows
 vendor: Microsoft
 category: os
 status: full
-updated: '2026-11-16'
+updated: '2026-12-13'
 contributors:
   - wlinde
+  - ai-cve-backlog
 aka:
   - Windows
   - Microsoft Windows
@@ -109,7 +110,87 @@ cveWatch:
   kev:
     - vendor: Microsoft
       product: Windows
-cves: []
+  ignore:
+    - CVE-2026-105519
+cves:
+  - id: CVE-2025-59287
+    cvss: 9.8
+    year: 2025
+    kev: true
+    kevAdded: '2025-10-24'
+    added: '2026-12-12'
+    scope: device
+    title: WSUS deserialization of untrusted data — unauthenticated remote code execution on the update server
+    affected: Windows Server 2012, 2012 R2, 2016, 2019, 2022 (incl. 23H2 Edition) and 2025 with the WSUS Server Role enabled. Servers without the role are not vulnerable; a server becomes vulnerable if the role is enabled before the fix is installed
+    fixed: Out-of-band update of October 23, 2025 (October 24, 2025 standalone update for servers in the hotpatch program); reboot required
+    advisory: https://msrc.microsoft.com/update-guide/vulnerability/CVE-2025-59287
+    detect: 'The exploit is a crafted event sent to WSUS (which listens on ports 8530 and 8531, per MSRC), so the request itself is not in these logs. What can follow it is: on the WSUS server (Computer in the XML), Sysmon events (windows_sysmon_operational or its windows_forwarded copy) whose Image is a program that server does not normally run, PowerShell operational events (EventID 4105, windows_powershell_operational) on that server when no administrator was working, and Defender detections (windows_windows_defender message) on it. The parent process and command line that tie a new process to WSUS are in Sysmon process-create events (EventID 1), which the sysmon article covers.'
+    avoid: Install the October 23, 2025 out-of-band update (or the October 24 hotpatch update) and reboot. Until then Microsoft's workarounds are to disable the WSUS Server Role (clients stop receiving updates), or block inbound 8530 and 8531 on the host firewall — not only at the perimeter. Do not undo either workaround until the update is installed.
+  - id: CVE-2025-29824
+    cvss: 7.8
+    year: 2025
+    kev: true
+    kevAdded: '2025-04-08'
+    added: '2026-12-12'
+    scope: device
+    title: Common Log File System driver use-after-free — local elevation to SYSTEM, used before ransomware
+    affected: Windows 10, Windows 11 22H2–24H2, Windows Server 2008–2025. Microsoft reports the in-the-wild exploit failed on Windows 11 24H2, though the flaw is present
+    fixed: April 8, 2025 security updates (Windows 10 x64 and 32-bit update 5055547 followed on April 9, 2025)
+    advisory: https://msrc.microsoft.com/update-guide/vulnerability/CVE-2025-29824
+    detect: 'Per Microsoft Threat Intelligence (2025-04-08): Defender detections in windows_windows_defender whose message names SilverBasket, MSBuildInlineTaskLoader.C or SuspClfsAccess; the article''s sample message has no threat name, so match the full Defender text where it is collected. Microsoft also published host indicators of that campaign: the exploit''s dllhost.exe creates C:\ProgramData\SkyPDF\PDUDrv.blf, a dllhost.exe runs "-accepteula -r -ma lsass.exe" (an injected procdump), and before encryption the actor runs bcdedit /set {default} recoveryenabled no, wbadmin delete catalog -quiet and wevtutil cl Application and drops ransom notes named !_READ_ME_REXX2_!.txt. This article''s Sysmon samples carry only Image and the DNS fields, so here the usable signal is Sysmon events from Image dllhost.exe that are unusual for that host; the command lines and file creations are in the sysmon article''s events.'
+    avoid: Install the April 2025 security updates. Microsoft also recommends cloud-delivered protection in Defender Antivirus and EDR in block mode.
+  - id: CVE-2025-33053
+    cvss: 8.8
+    year: 2025
+    kev: true
+    kevAdded: '2025-06-10'
+    added: '2026-12-12'
+    scope: device
+    title: Internet Shortcut (.url) WorkingDirectory — runs an attacker's program from a WebDAV server
+    affected: All supported Windows versions — Windows 10, Windows 11 22H2–24H2, Windows Server 2008–2025 (IE Cumulative updates for 2008, 2008 R2, 2012, 2012 R2)
+    fixed: June 10, 2025 security updates
+    advisory: https://msrc.microsoft.com/update-guide/vulnerability/CVE-2025-33053
+    detect: 'Check Point Research''s analysis of the Stealth Falcon attack: the .url starts the legitimate iediagcmd.exe with WorkingDirectory set to a WebDAV share (\\<host>@ssl@443\DavWWWRoot\...), so the route.exe it starts is run from the attacker''s server. In Sysmon (windows_sysmon_operational / windows_forwarded) look for events whose Image is on a WebDAV path containing DavWWWRoot or @ssl@ (process creation is EventID 1, covered in the sysmon article), and DNS queries (EventID 22, QueryName) for the same unfamiliar host just before. The payload was then injected into a new msedge.exe process; Defender detections of it appear in windows_windows_defender.'
+    avoid: Install the June 2025 security updates.
+  - id: CVE-2025-24054
+    cvss: 5.4
+    year: 2025
+    kev: true
+    kevAdded: '2025-04-17'
+    added: '2026-12-12'
+    scope: device
+    title: NTLM hash disclosure — selecting or right-clicking a crafted file sends the user's NTLM hash to an attacker's SMB server
+    affected: Windows 10, Windows 11 22H2–24H2, Windows Server 2008 R2–2025
+    fixed: March 11, 2025 security updates
+    advisory: https://msrc.microsoft.com/update-guide/vulnerability/CVE-2025-24054
+    detect: Check Point Research saw .library-ms files (often in a zip) that make Windows Explorer authenticate to an attacker's SMB server as soon as the user selects, right-clicks, extracts or browses to the file (exploited from 2025-03-19). In this article's Sysmon events, a DNS query (EventID 22) whose Image is explorer.exe and whose QueryName is an unfamiliar external name, right after an archive is opened. The outbound SMB connection itself is a Sysmon network-connection event (EventID 3, in the sysmon article), and the hash leaves in the SMB exchange, which only network monitoring sees.
+    avoid: Install the March 2025 security updates.
+  - id: CVE-2025-26633
+    cvss: 7
+    year: 2025
+    kev: true
+    kevAdded: '2025-03-11'
+    added: '2026-12-12'
+    scope: device
+    title: Microsoft Management Console security feature bypass — a crafted .msc file runs commands ("MSC EvilTwin")
+    affected: Windows 10, Windows 11 22H2–24H2, Windows Server 2008–2025
+    fixed: March 11, 2025 security updates
+    advisory: https://msrc.microsoft.com/update-guide/vulnerability/CVE-2025-26633
+    detect: 'Trend Micro''s write-up of the Water Gamayun campaign: mmc.exe opens a legitimate .msc but loads a same-named rogue .msc from an en-US subfolder (the MUI path), sometimes under a fake folder with a trailing space such as "C:\Windows \System32", and the rogue file runs PowerShell. In this article''s logs: Sysmon events whose Image is mmc.exe or is under a path with such a trailing space, and on the same Computer PowerShell operational events (windows_powershell_operational) right after. The .msc path is in the command line of the Sysmon process-create event (EventID 1), which the sysmon article covers. Stealer and backdoor payloads (EncryptHub stealer, Rhadamanthys, DarkWisp, SilentPrism, Stealc) may be reported by Defender.'
+    avoid: Install the March 2025 security updates. Exploitation needs the user to open the crafted file.
+  - id: CVE-2026-21510
+    cvss: 8.8
+    year: 2026
+    kev: true
+    kevAdded: '2026-02-10'
+    added: '2026-12-12'
+    scope: device
+    title: Windows Shell protection failure — a link or shortcut runs content without SmartScreen or Shell security prompts
+    affected: Windows 10 (1607, 1809, 21H2, 22H2), Windows 11 23H2–26H1, Windows Server 2012–2025
+    fixed: February 10, 2026 security updates
+    advisory: https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-21510
+    detect: 'The bypass removes the warning, so no event records it. What can show is the result: Sysmon events whose Image is a program in the user''s download or temp folders right after a link or shortcut is opened, DNS queries (EventID 22, QueryName) by that program, and any Defender detection of the payload (windows_windows_defender). Microsoft has not published indicators for this CVE.'
+    avoid: Install the February 2026 security updates. Exploitation needs the user to open a malicious link or shortcut file.
 detections:
   - title: Defender reported malware
     severity: high
@@ -120,6 +201,21 @@ detections:
       dataset="windows_logs"
       | where sourcetype == "windows_windows_defender" and message has "detected malware"
       | project message
+  - title: Program started from a WebDAV share (CVE-2025-33053)
+    severity: high
+    signals:
+      - EventID
+      - Image
+      - Computer
+    why: In the Stealth Falcon attack on CVE-2025-33053 (Check Point Research), a .url shortcut set its WorkingDirectory to a WebDAV share, so a legitimate Windows tool started route.exe from the attacker's server. Programs rarely run straight from a DavWWWRoot or @ssl@ UNC path, so a Sysmon process-create whose Image is on one is worth a look, whichever CVE causes it.
+    kql: |
+      dataset="windows_logs"
+      | where sourcetype in ("windows_sysmon_operational", "windows_forwarded") and EventID == "1"
+      | where Image contains "DavWWWRoot" or Image contains "@ssl@"
+      | project _time, Computer, Image, ProcessId
+    mitre:
+      - T1204.002
+      - T1574
 optimizations:
   - title: Drop Sysmon DNS queries
     saving: most of the Sysmon DNS volume

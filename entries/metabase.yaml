@@ -4,16 +4,17 @@ short: Metabase
 vendor: Metabase
 category: saas
 status: full
-updated: '2026-11-12'
+updated: '2026-12-13'
 contributors:
   - wlinde
+  - ai-cve-backlog
 aka:
   - metabase
   - Datadog integrations-core
 tags:
   - logtest
   - json
-summary: Metabase is logged by the Datadog integrations-core package metabase. The Pack Generator samples pool holds fixture events for 1 sourcetype. This article describes those fixtures and does not add CVE history.
+summary: Metabase is logged by the Datadog integrations-core package metabase. The Pack Generator samples pool holds fixture events for 1 sourcetype. This article describes those fixtures.
 sourcetypes:
   - st: metabase
     desc: 'Datadog integrations-core fixture, 4 events. Upstream: metabase/assets/logs/metabase_tests.yaml'
@@ -59,7 +60,20 @@ cveWatch:
       product: Metabase
   cpe:
     - cpe:2.3:a:metabase:metabase
-cves: []
+cves:
+  - id: CVE-2026-72898
+    cvss: 10
+    year: 2026
+    kev: true
+    kevAdded: '2026-08-11'
+    added: '2026-12-12'
+    scope: device
+    title: Unauthenticated SQL injection in the password-reset endpoint gives administrator access
+    affected: Metabase 58 and later (OSS 0.x and EE 1.x) below the patched point release of each version; versions below 58 are not affected
+    fixed: 58.24, 59.21, 60.17, 61.11, 62.9, 63.5 (as 0.x OSS / 1.x EE)
+    advisory: https://github.com/metabase/metabase/security/advisories/GHSA-vwf4-m7j8-wcjf
+    detect: 'Metabase''s published attack pattern is POST /api/session/reset_password returning 400, followed by GET /api/user/current returning 200 — look for it in the Metabase server or ingress logs, not in this fixture. The metabase activity events here (topic, user_id, entity_type, entity_qualified_id) are where the after-effects show, as the advisory asks you to review activity: changes by admin user_ids you do not recognise, and configuration or data-access activity right after the pattern above.'
+    avoid: 'Upgrade to the patched point release for your version (58.24, 59.21, 60.17, 61.11, 62.9, 63.5). If you cannot upgrade at once, block /api/session/reset_password. If that endpoint was publicly reachable, after upgrading: revoke all sessions (delete all rows in core_session), review and delete unrecognised API keys, review administrator accounts, rotate credentials for connected databases, and review data warehouse logs and Metabase activity and query history.'
 detections:
   - title: Metabase events arriving
     severity: low

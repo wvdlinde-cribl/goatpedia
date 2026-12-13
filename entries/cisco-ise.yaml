@@ -11,10 +11,11 @@ aka:
 vendor: Cisco
 category: idp
 status: full
-updated: "2026-11-14"
+updated: '2026-12-13'
 contributors:
   - wlinde
   - ai-request-9
+  - ai-cve-backlog
 tags:
   - nac
   - radius
@@ -226,6 +227,19 @@ cves:
     affected: ISE 3.1 to 3.4 deployed from the AWS, Azure or OCI images, where the primary administration node runs in the cloud
     detect: Admin or API access to a cloud ISE node from outside the expected management sources; logins that do not map to a known administrator.
     avoid: Apply Cisco's hotfix or upgrade, and reset the credentials as the advisory describes; restrict cloud security groups to administrator sources.
+  - id: CVE-2026-76460
+    cvss: 10
+    year: 2026
+    kev: true
+    kevAdded: '2026-09-16'
+    added: '2026-12-12'
+    scope: device
+    title: API authentication bypass — unauthenticated access that sidesteps the web management interface
+    affected: ISE and ISE-PIC 3.1, 3.2, 3.3, 3.4 and 3.5 before the fixed patches, any configuration (3.0 is end of software maintenance)
+    fixed: 3.1 Patch 12, 3.2 Patch 11, 3.3 Patch 12, 3.4 Patch 7, 3.5 Patch 4
+    advisory: https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-ISE-ABP-VNSW7Tn5
+    detect: 'The ISE syslog in this article (cisco:ise:syslog, CISE_* categories) does not carry the API gateway log where Cisco''s indicator lives: suspicious usernames in ise-kong/access.log (show logging application ise-kong/access.log on every node, or apigateway access.log in a support bundle). Cisco says exploitation can reach root and hide evidence, so pair it with firewall logs for the ISE nodes — unexpected uploads to or downloads from internet addresses.'
+    avoid: Upgrade to the fixed patch. No workaround; Cisco's mitigation is infrastructure ACLs that allow only required management and control-plane traffic to the ISE nodes. If malicious activity is suspected, re-image the affected nodes and restore from a configuration backup.
 detections:
   - title: Password spray against 802.1X or VPN through ISE
     severity: high

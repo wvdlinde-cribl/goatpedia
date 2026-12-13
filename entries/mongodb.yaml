@@ -5,9 +5,10 @@ short: MongoDB
 vendor: MongoDB, Inc.
 category: db
 status: full
-updated: '2026-11-16'
+updated: '2026-12-13'
 contributors:
   - wlinde
+  - ai-cve-backlog
 aka:
   - mongod
   - MongoDB Community Server
@@ -69,7 +70,20 @@ cveWatch:
       product: MongoDB
   cpe:
     - cpe:2.3:a:mongodb:mongodb
-cves: []
+cves:
+  - id: CVE-2025-14847
+    cvss: 7.5
+    year: 2025
+    kev: true
+    kevAdded: '2025-12-29'
+    added: '2026-12-12'
+    scope: device
+    title: Unauthenticated read of uninitialized heap memory through zlib-compressed messages
+    affected: MongoDB Server 8.2.0–8.2.2, 8.0.0–8.0.16, 7.0.0–7.0.26, 6.0.0–6.0.26, 5.0.0–5.0.31, 4.4.0–4.4.29, and all 4.2, 4.0 and 3.6 versions
+    fixed: 8.2.3, 8.0.17, 7.0.28, 6.0.27, 5.0.32, 4.4.30
+    advisory: https://jira.mongodb.org/browse/SERVER-115508
+    detect: MongoDB publishes no log indicator, and the read happens before authentication, so no ACCESS line records it. In the mongodb server log, use the NETWORK-component connection lines to spot clients connecting from addresses that are not your applications, and the CONTROL startup lines from initandlisten (build and version information) to find servers on affected versions. Flow or firewall logs for port 27017 show unexpected clients more completely.
+    avoid: Upgrade to 8.2.3, 8.0.17, 7.0.28, 6.0.27, 5.0.32 or 4.4.30 or later. If you cannot upgrade at once, start mongod or mongos with networkMessageCompressors or net.compression.compressors set to a list that omits zlib (for example snappy,zstd or disabled).
 detections: []
 optimizations: []
 references:

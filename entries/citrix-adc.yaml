@@ -5,9 +5,10 @@ short: Citrix ADC
 vendor: Citrix (NetScaler)
 category: saas
 status: full
-updated: '2026-11-16'
+updated: '2026-12-12'
 contributors:
   - wlinde
+  - ai-cve-backlog
 aka:
   - NetScaler ADC
   - NetScaler
@@ -119,7 +120,111 @@ cveWatch:
     - cpe:2.3:o:citrix:netscaler_application_delivery_controller_firmware
     - cpe:2.3:o:citrix:netscaler_gateway_firmware
     - cpe:2.3:a:citrix:netscaler_application_delivery_controller
-cves: []
+cves:
+  - id: CVE-2026-88771
+    cvss: 9.8
+    year: 2026
+    kev: true
+    kevAdded: '2026-09-27'
+    added: '2026-12-12'
+    scope: device
+    title: Unauthenticated remote code execution (improper input validation) in the default configuration
+    affected: NetScaler ADC and Gateway 14.1 before 14.1-73.37, 13.1 before 13.1-64.23; ADC FIPS before 14.1-73.37 FIPS; FIPS/NDcPP before 13.1-37.279. All deployments, no special configuration needed
+    fixed: 14.1-73.37, 13.1-64.23, 14.1-73.37 FIPS, 13.1-37.279 FIPS/NDcPP
+    advisory: https://support.citrix.com/external/article/CTX697096
+    detect: The bulletin gives no syslog indicator. CISA's KEV entry says running the IoCs Citrix provides in NetScaler Console may help identify exploitation (they are in the Citrix blog linked from the bulletin).
+    avoid: Patch first — Citrix has observed exploitation of unmitigated appliances. If it ran exposed and unpatched, follow Citrix's suspected-compromise steps (CTX694799) — preserve evidence, rebuild, rotate credentials and certificates. CTX694799 also says the NetScaler management services should never be exposed to the public internet.
+  - id: CVE-2026-19490
+    cvss: 9.8
+    year: 2026
+    kev: true
+    kevAdded: '2026-09-09'
+    added: '2026-12-12'
+    scope: device
+    title: Gateway/AAA authentication bypass via an alternate path
+    affected: NetScaler ADC and Gateway 14.1 before 14.1-73.32, 13.1 before 13.1-63.21; ADC FIPS before 14.1-73.32 FIPS; FIPS/NDcPP before 13.1-37.277. Only as Gateway (SSL VPN, ICA Proxy, CVPN, RDP Proxy) or AAA vserver; on 14.1-43.56 and later, 14.1-66.68-FIPS and later and 13.1-61.28 and later, only when a SAML action is also configured
+    fixed: 14.1-73.32, 13.1-63.21, 14.1-73.32 FIPS, 13.1-37.277 FIPS/NDcPP
+    advisory: https://support.citrix.com/external/article/CTX696939
+    detect: Citrix gives no log indicator. In citrix_adc, look at message lines from the SSLVPN and AAA modules — Gateway sessions for users or from client IPs that have no matching successful sign-in at the authentication server or SAML IdP. The IdP's own sign-in log is the cross-check.
+    avoid: Patch — the bulletin lists no workaround. Find exposed configs with "add authentication samlAction", "add authentication vserver" or "add vpn vserver" in ns.conf.
+  - id: CVE-2026-8452
+    cvss: 9.8
+    year: 2026
+    kev: true
+    kevAdded: '2026-08-26'
+    added: '2026-12-12'
+    scope: device
+    title: Gateway/AAA memory overflow — denial of service
+    affected: NetScaler ADC and Gateway 14.1 before 14.1-72.61, 13.1 before 13.1-63.18; ADC FIPS before 14.1-72.61 FIPS; FIPS/NDcPP before 13.1-37.272. Only as Gateway (SSL VPN, ICA Proxy, CVPN, RDP Proxy) or AAA vserver
+    fixed: 14.1-72.61, 13.1-63.18, 14.1-72.61 FIPS, 13.1-37.272 FIPS/NDcPP
+    advisory: https://support.citrix.com/external/article/CTX696604
+    detect: Citrix gives no log indicator. The impact is denial of service, so a gap and restart in the citrix_adc event stream and virtual servers going down (citrix_adc_lbvserver state, vslbhealth) are the signs to look for.
+    avoid: Patch; no further steps in the bulletin. Check for "add authentication vserver" or "add vpn vserver" to see if you are exposed.
+  - id: CVE-2026-3055
+    cvss: 9.8
+    year: 2026
+    kev: true
+    kevAdded: '2026-03-30'
+    added: '2026-12-12'
+    scope: device
+    title: SAML IdP memory overread
+    affected: NetScaler ADC and Gateway 14.1 before 14.1-60.58, 13.1 before 13.1-62.23; ADC FIPS/NDcPP before 13.1-37.262. Only when configured as a SAML IdP
+    fixed: 14.1-60.58 or 14.1-66.59 and later, 13.1-62.23, 13.1-37.262 FIPS/NDcPP
+    advisory: https://support.citrix.com/external/article/CTX696300
+    detect: Citrix gives no log indicator and the overread is not logged. Treat it like CitrixBleed — review SAML sign-ins issued by the appliance against the service providers' logs for sessions nobody started.
+    avoid: Patch. Find exposure with "add authentication samlIdPProfile" in ns.conf.
+  - id: CVE-2025-7775
+    cvss: 9.8
+    year: 2025
+    kev: true
+    kevAdded: '2025-08-26'
+    added: '2026-12-12'
+    scope: device
+    title: Memory overflow — remote code execution on Gateway/AAA, IPv6 LB services or HDX CR vservers
+    affected: NetScaler ADC and Gateway 14.1 before 14.1-47.48, 13.1 before 13.1-59.22; FIPS/NDcPP 13.1 before 13.1-37.241, 12.1 before 12.1-55.330. Only as Gateway or AAA vserver, LB vserver (HTTP, SSL, HTTP_QUIC) bound to IPv6 or DBS IPv6 services, or CR vserver of type HDX. Citrix says 12.1 and 13.0 are end of life and no longer supported — upgrade to a supported version
+    fixed: 14.1-47.48, 13.1-59.22, 13.1-37.241 FIPS/NDcPP, 12.1-55.330 FIPS/NDcPP
+    advisory: https://support.citrix.com/external/article/CTX694938
+    detect: The bulletin gives no log indicator. The flaw can also cause denial of service, so look for a gap and restart in citrix_adc events and virtual servers dropping in citrix_adc_lbvserver. NetScaler Console's file-integrity check for NetScaler build files shows changed or added files after a compromise.
+    avoid: Patch — Citrix has observed exploitation and lists no workaround or post-upgrade steps. If it ran exposed before the fix, follow CTX694799 (suspected compromise), which also says never to expose the NetScaler management services to the public internet.
+  - id: CVE-2025-6543
+    cvss: 9.8
+    year: 2025
+    kev: true
+    kevAdded: '2025-06-30'
+    added: '2026-12-12'
+    scope: device
+    title: Gateway/AAA memory overflow — unintended control flow and denial of service
+    affected: NetScaler ADC and Gateway 14.1 before 14.1-47.46, 13.1 before 13.1-59.19; FIPS/NDcPP before 13.1-37.236 (12.1-FIPS not affected). Only as Gateway (VPN, ICA Proxy, CVPN, RDP Proxy) or AAA vserver. Citrix says 12.1 and 13.0 are end of life and vulnerable — upgrade to a supported version
+    fixed: 14.1-47.46, 13.1-59.19, 13.1-37.236 FIPS/NDcPP
+    advisory: https://support.citrix.com/external/article/CTX694788
+    detect: Citrix publishes no syslog indicator; IoCs are given on request by Citrix Support, which also asks about random system crashes — a gap and restart in citrix_adc events. NetScaler Console's file-integrity check for NetScaler build files shows changed or added files.
+    avoid: Patch — there is no workaround, and Citrix's FAQ says killing ICA/PCoIP sessions is not needed for this one. If it was exposed and unpatched, follow CTX694799.
+  - id: CVE-2026-88772
+    cvss: 8.1
+    year: 2026
+    kev: true
+    kevAdded: '2026-09-27'
+    added: '2026-12-12'
+    scope: device
+    title: DTLS memory overflow — remote code execution or denial of service with DTLS on
+    affected: NetScaler ADC and Gateway 14.1 before 14.1-73.37, 13.1 before 13.1-64.23; ADC FIPS before 14.1-73.37 FIPS; FIPS/NDcPP before 13.1-37.279. Only with DTLS enabled — on by default on a vpn vserver unless -dtls OFF is set, or any vserver of type DTLS
+    fixed: 14.1-73.37, 13.1-64.23, 14.1-73.37 FIPS, 13.1-37.279 FIPS/NDcPP
+    advisory: https://support.citrix.com/external/article/CTX697096
+    detect: The bulletin gives no syslog indicator. The flaw can cause denial of service, so look for a gap and restart in citrix_adc events; CISA's KEV entry points to the IoCs Citrix provides for NetScaler Console.
+    avoid: Patch — Citrix has observed exploitation of unmitigated appliances. If exposed and unpatched, follow CTX694799.
+  - id: CVE-2025-5777
+    cvss: 7.5
+    year: 2025
+    kev: true
+    kevAdded: '2025-07-10'
+    added: '2026-12-12'
+    scope: device
+    title: CitrixBleed 2 — memory overread in Gateway/AAA leaks session tokens
+    affected: NetScaler ADC and Gateway 14.1 before 14.1-43.56, 13.1 before 13.1-58.32; FIPS/NDcPP 13.1 before 13.1-37.235, 12.1-FIPS before 12.1-55.328. Only as Gateway (VPN, ICA Proxy, CVPN, RDP Proxy) or AAA vserver. Citrix says 12.1 and 13.0 are end of life and vulnerable — upgrade to a supported version
+    fixed: 14.1-43.56, 13.1-58.32, 13.1-37.235 FIPS/NDcPP, 12.1-55.328 FIPS
+    advisory: https://support.citrix.com/external/article/CTX693420
+    detect: 'Citrix''s published indicator: citrix_adc message lines with "AAA Message" and "Authentication is rejected for " followed by non-ASCII bytes (leaked memory echoed back). Session theft: SSLVPN TCPCONNSTAT lines where Client_ip and Source differ (can also be a user changing network).'
+    avoid: Patch, then once every node in the HA pair or cluster is upgraded run "kill icaconnection -all" and "kill pcoipConnection -all" so stolen sessions die. CISA lists known ransomware use — if it ran unpatched, follow CTX694799 (suspected compromise).
 detections:
   - title: Web App Firewall blocked a request
     severity: medium
@@ -132,6 +237,19 @@ detections:
       | project _time, message
     mitre:
       - T1190
+  - title: CitrixBleed 2 memory leak in AAA rejection messages
+    severity: high
+    signals:
+      - message
+    why: Citrix's published indicator for CVE-2025-5777. An exploited Gateway/AAA vserver echoes leaked memory into the AAA "Authentication is rejected for" message, so non-ASCII bytes after that phrase mean someone is reading appliance memory, and session tokens may have leaked.
+    kql: |
+      dataset="citrix-adc_logs"
+      | where sourcetype == "citrix_adc" and message contains "AAA Message" and message contains "Authentication is rejected for"
+      | where message matches regex @"Authentication is rejected for .*[^\x00-\x7F]"
+      | project _time, message
+    mitre:
+      - T1190
+      - T1539
 optimizations: []
 references:
   - title: NetScaler documentation

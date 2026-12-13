@@ -5,9 +5,10 @@ short: PHP-FPM
 vendor: The PHP Group
 category: saas
 status: full
-updated: '2026-11-16'
+updated: '2026-12-13'
 contributors:
   - wlinde
+  - ai-cve-backlog
 aka:
   - PHP FastCGI Process Manager
   - FPM
@@ -84,7 +85,35 @@ cveWatch:
       product: FastCGI Process Manager
   cpe:
     - cpe:2.3:a:php:php
-cves: []
+  ignore:
+    - CVE-2016-10033
+cves:
+  - id: CVE-2026-109618
+    cvss: 9.8
+    year: 2026
+    kev: true
+    kevAdded: '2026-10-26'
+    added: '2026-12-12'
+    scope: device
+    title: '"php2shell" out-of-memory handling flaw — unauthenticated remote code execution'
+    affected: PHP before 8.2.35, 8.3.36, 8.4.27 and 8.5.12, on all server APIs that serve web requests (PHP-FPM, mod_php, php-cgi, FrankenPHP, LiteSpeed); PHP 8.1 and older no longer receive updates (php.net published only minimal source backports for 7.4, 8.0 and 8.1; check your vendor)
+    fixed: 8.2.35, 8.3.36, 8.4.27, 8.5.12
+    advisory: https://github.com/php/php-src/security/advisories/GHSA-w8hw-w9fx-j79w
+    detect: The status page records in php_fpm_pool and php_fpm_process are counters and worker state, not requests or errors, so they cannot show the attack. The advisory says the attack drives a request into out-of-memory, for example with multipart bodies without a usable Content-Length, many headers per part, empty file controls or nested field names, and that FPM exits a child when request startup fails; a burst of worker replacements (new pid values in php_fpm_process) during such traffic is the only side effect these records may show. Look at the web server in front (nginx, Apache) for large or unusual multipart POSTs, and on the host (EDR) for PHP worker processes launching shells or downloading tools, as CISA advises.
+    avoid: 'Update to PHP 8.2.35, 8.3.36, 8.4.27 or 8.5.12 (or your distribution''s patched package); the PHP project says updating is the only complete mitigation. Until then the advisory gives partial measures: set memory_limit=-1 administratively (php_admin_value in the FPM pool) so applications cannot set it back; keep post_max_size low (8M without uploads, 32M with) and upload_max_filesize below it; enforce decoded request size, input field, multipart part, header and nesting limits at the web server or proxy, including requests without a usable Content-Length; do not use RLIMIT_AS or RLIMIT_DATA. CISA: take systems that cannot be patched, or that run PHP 8.1 or earlier, offline; a web application firewall may give some protection.'
+  - id: CVE-2026-109619
+    cvss: 8.1
+    year: 2026
+    kev: true
+    kevAdded: '2026-10-26'
+    added: '2026-12-12'
+    scope: device
+    title: '"php2shell" stale request state reused by the next request — unauthenticated remote code execution'
+    affected: PHP before 8.2.35, 8.3.36, 8.4.27 and 8.5.12; on PHP-FPM through session upload progress (enabled by default) after a fatal error in an earlier request on the same worker, or when the frontend sends PHP_VALUE / PHP_ADMIN_VALUE parameters that raise a diagnostic before request initialization
+    fixed: 8.2.35, 8.3.36, 8.4.27, 8.5.12
+    advisory: https://github.com/php/php-src/security/advisories/GHSA-6wmf-4rv5-p3rp
+    detect: The php_fpm_pool and php_fpm_process status records do not show it. The advisory says there may be no predictable log entry, because stale state can be produced and consumed without one. The validated FPM path needs a fatal error (including out-of-memory or Maximum execution time exceeded) and then an upload on the same worker, so look in the PHP error log and the web server in front for repeated fatal errors or timeouts followed by multipart uploads from the same client, and on the host (EDR) for PHP worker processes launching shells or downloading tools (CISA).
+    avoid: 'Update to PHP 8.2.35, 8.3.36, 8.4.27 or 8.5.12; the advisory says the complete state reset patch is the only reliable mitigation. Partial measures from php.net: set session.upload_progress.enabled=0 in php.ini or the FPM pool (not ini_set() or .user.ini) and restart every worker; on PHP 8.5 set fatal_error_backtraces=0 and restart every worker; remove invalid or deprecated per-request settings that emit diagnostics before initialization (hiding them with error_reporting, display_errors or @ does not help); fix attacker-reachable fatal errors and execution timeouts.'
 detections: []
 optimizations: []
 references:

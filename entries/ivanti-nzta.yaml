@@ -4,16 +4,17 @@ short: Ivanti Nzta
 vendor: Ivanti
 category: saas
 status: full
-updated: '2026-11-12'
+updated: '2026-12-13'
 contributors:
   - wlinde
+  - ai-cve-backlog
 aka:
   - ivanti_nzta
   - Datadog integrations-core
 tags:
   - logtest
   - json
-summary: Ivanti Nzta is logged by the Datadog integrations-core package ivanti_nzta. The Pack Generator samples pool holds fixture events for 1 sourcetype. This article describes those fixtures and does not add CVE history.
+summary: Ivanti Nzta is logged by the Datadog integrations-core package ivanti_nzta. The Pack Generator samples pool holds fixture events for 1 sourcetype. This article describes those fixtures.
 sourcetypes:
   - st: ivanti_nzta
     desc: 'Datadog integrations-core fixture, 10 events. Upstream: ivanti_nzta/assets/logs/ivanti-nzta_tests.yaml'
@@ -59,7 +60,33 @@ cveWatch:
       product: ZTA
   cpe:
     - cpe:2.3:a:ivanti:neurons_for_zero-trust_access
-cves: []
+cves:
+  - id: CVE-2025-22457
+    cvss: 9.8
+    year: 2025
+    kev: true
+    kevAdded: '2025-04-04'
+    added: '2026-12-12'
+    scope: device
+    title: Stack buffer overflow allows unauthenticated remote code execution on ZTA gateways (exploited on Connect Secure)
+    affected: 'Ivanti ZTA Gateways 22.8R2 and prior (also Connect Secure 22.7R2.5 and prior and Policy Secure 22.7R1.4 and prior). Ivanti: ZTA gateways cannot be exploited when in production; only a gateway that is generated and left unconnected to a ZTA controller is at risk.'
+    fixed: ZTA Gateways 22.8R2.2 (applied automatically from 19 April 2025)
+    advisory: https://forums.ivanti.com/s/article/April-Security-Advisory-Ivanti-Connect-Secure-Policy-Secure-ZTA-Gateways-CVE-2025-22457
+    detect: 'Ivanti is not aware of exploitation on ZTA gateways and publishes no signature, so ivanti_nzta (message_id, raw_message, gateway_id, gateway_name, source_ip) cannot show the overflow. Ivanti''s compromise check is for Connect Secure: monitor the external Integrity Checker Tool (ICT) and look for web server crashes. The only nZTA-specific risk Ivanti names is a gateway generated and left unconnected to a ZTA controller; gateway_id / gateway_name in these events show which gateways report in, as an inventory aid.'
+    avoid: Make sure gateways run 22.8R2.2 or later (the cloud service applies it). Do not leave a generated gateway unconnected to a ZTA controller.
+  - id: CVE-2025-0282
+    cvss: 9
+    year: 2025
+    kev: true
+    kevAdded: '2025-01-08'
+    added: '2026-12-12'
+    scope: device
+    title: Stack buffer overflow allows unauthenticated remote code execution on ZTA gateways (exploited on Connect Secure)
+    affected: 'Ivanti Neurons for ZTA gateways 22.7R2 through 22.7R2.3 (also Connect Secure 22.7R2 through 22.7R2.4 and Policy Secure 22.7R1 through 22.7R1.2). Ivanti: ZTA gateways cannot be exploited when in production; only a gateway that is generated and left unconnected to a ZTA controller is at risk.'
+    fixed: Neurons for ZTA gateways 22.8R2 (cloud service updated automatically as of 18 January 2025)
+    advisory: https://forums.ivanti.com/s/article/Security-Advisory-Ivanti-Connect-Secure-Policy-Secure-ZTA-Gateways-CVE-2025-0282-CVE-2025-0283
+    detect: Ivanti is not aware of exploitation on ZTA gateways and publishes no log signature, so ivanti_nzta cannot show the overflow. Ivanti says exploitation is identified by the Integrity Checker Tool (ICT). The only nZTA-specific risk Ivanti names is a gateway generated and left unconnected to a ZTA controller; gateway_id / gateway_name in these events show which gateways report in, as an inventory aid.
+    avoid: Make sure gateways run 22.8R2 or later (the cloud service updated them automatically). Do not leave a generated gateway unconnected to a ZTA controller.
 detections:
   - title: Ivanti Nzta events arriving
     severity: low

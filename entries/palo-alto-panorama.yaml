@@ -4,16 +4,17 @@ short: Panorama
 vendor: Palo
 category: ngfw
 status: full
-updated: '2026-11-12'
+updated: '2026-12-12'
 contributors:
   - wlinde
+  - ai-cve-backlog
 aka:
   - palo_alto_panorama
   - Datadog integrations-core
 tags:
   - logtest
   - text
-summary: Palo Alto Panorama is logged by the Datadog integrations-core package palo_alto_panorama. The Pack Generator samples pool holds fixture events for 1 sourcetype. This article describes those fixtures and does not add CVE history.
+summary: Palo Alto Panorama is logged by the Datadog integrations-core package palo_alto_panorama. The Pack Generator samples pool holds fixture events for 1 sourcetype. This article describes those fixtures.
 sourcetypes:
   - st: palo_alto_panorama
     desc: 'Datadog integrations-core fixture, 5 events. Upstream: palo_alto_panorama/assets/logs/palo-alto-panorama_tests.yaml'
@@ -57,7 +58,37 @@ cveWatch:
       product: PAN-OS
   cpe:
     - cpe:2.3:o:paloaltonetworks:pan-os
-cves: []
+  ignore:
+    - CVE-2024-3393
+    - CVE-2026-0257
+    - CVE-2026-0300
+cves:
+  - id: CVE-2026-0322
+    cvss: 7.2
+    year: 2026
+    kev: true
+    kevAdded: '2026-10-14'
+    added: '2026-12-12'
+    scope: device
+    title: Management interface code injection — authenticated root RCE
+    affected: Panorama (virtual and M-Series) on PAN-OS 10.2, 11.1, 11.2, 12.1, 12.2; no special configuration needed
+    fixed: 10.2.7-h38, 10.2.10-h41, 10.2.13-h26, 10.2.16-h11, 10.2.18-h12; 11.1.4-h37, 11.1.6-h39, 11.1.7-h11, 11.1.10-h35, 11.1.13-h15, 11.1.16-h3; 11.2.4-h22, 11.2.7-h21, 11.2.10-h15, 11.2.13-h3, 11.2.16; 12.1.4-h12, 12.1.7-h8, 12.1.10-h2; 12.2.4
+    advisory: https://security.paloaltonetworks.com/CVE-2026-0322
+    detect: The palo_alto_panorama events here are firewall TRAFFIC records forwarded through Panorama (type=TRAFFIC inside message); they do not record access to Panorama's own web UI, so they cannot show this. Use the firewall in front of Panorama (pan-ngfw pan:traffic, dst_ip = Panorama's management IP, src_ip outside the admin jump hosts) and Panorama's own SYSTEM logs of admin logins from unexpected sources, if you collect them. Compare sources with the vendor-published threat IPs in the advisory. A compromised Panorama can push config to every managed firewall, so review recent commits and pushes.
+    avoid: Patch (no workaround); allow Panorama's management interface only from a jump box.
+  - id: CVE-2026-0342
+    cvss: 7.5
+    year: 2026
+    kev: true
+    kevAdded: '2026-12-10'
+    added: '2026-12-12'
+    scope: device
+    title: SAML response validation flaw — unauthenticated DoS and requests to internal services
+    affected: Panorama (virtual and M-Series) on PAN-OS 10.2, 11.1, 11.2, 12.1, 12.2 with a SAML authentication profile in use (e.g. for admin login)
+    fixed: 10.2.7-h42, 10.2.10-h46, 10.2.13-h30, 10.2.16-h15, 10.2.18-h16; 11.1.4-h41, 11.1.6-h43, 11.1.7-h15, 11.1.10-h39, 11.1.13-h19, 11.1.16-h8; 11.2.4-h26, 11.2.7-h26, 11.2.10-h20, 11.2.13-h7, 11.2.16-h4; 12.1.4-h16, 12.1.7-h16, 12.1.10-h7, 12.1.11-h1; 12.2.4-h5 (10.2.7-h42, 10.2.13-h30, 10.2.16-h15, 11.1.4-h41, 11.1.7-h15, 11.2.4-h26, 11.2.13-h7 had ETA 2026-12-16 at time of writing)
+    advisory: https://security.paloaltonetworks.com/CVE-2026-0342
+    detect: Repeated attempts reboot the appliance into maintenance mode, which shows here as palo_alto_panorama events stopping while managed firewalls keep logging. The SAML requests and any requests Panorama makes to internal services are not in this sourcetype; look at the firewall in front of Panorama (pan:traffic to Panorama's management IP from unexpected sources) and at the internal services for connections from Panorama's address.
+    avoid: Patch; switch Panorama management authentication (Panorama > Setup > Management > Authentication Settings) from SAML to a non-SAML profile until patched; restrict the management interface to trusted internal IPs (partial mitigation).
 detections:
   - title: Palo Alto Panorama events arriving
     severity: low
@@ -65,6 +96,18 @@ detections:
       - message
     why: Confirms this source is present. It is not a vulnerability claim.
     kql: '| where sourcetype == "palo_alto_panorama"'
+  - title: Panorama log stream stopped (possible CVE-2026-0342 reboot / maintenance mode)
+    severity: medium
+    signals:
+      - sourcetype=palo_alto_panorama
+      - no events for 30 min
+    why: CVE-2026-0342 reboots Panorama into maintenance mode on repeated attempts; a silent Panorama while firewalls still log is the one sign of it this source gives. It also catches ordinary outages.
+    kql: |-
+      | where sourcetype == "palo_alto_panorama"
+      | summarize last_seen=max(_time), events=count()
+      | where last_seen < ago(30m)
+    mitre:
+      - T1499.004
 optimizations: []
 references:
   - title: DataDog/integrations-core palo_alto_panorama/assets

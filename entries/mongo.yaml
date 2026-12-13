@@ -4,16 +4,17 @@ short: Mongo
 vendor: Mongo
 category: db
 status: full
-updated: '2026-11-12'
+updated: '2026-12-13'
 contributors:
   - wlinde
+  - ai-cve-backlog
 aka:
   - mongo
   - Datadog integrations-core
 tags:
   - logtest
   - text
-summary: Mongo is logged by the Datadog integrations-core package mongo. The Pack Generator samples pool holds fixture events for 1 sourcetype. This article describes those fixtures and does not add CVE history.
+summary: Mongo is logged by the Datadog integrations-core package mongo. The Pack Generator samples pool holds fixture events for 1 sourcetype. This article describes those fixtures.
 sourcetypes:
   - st: mongo
     desc: 'Datadog integrations-core fixture, 16 events. Upstream: mongo/assets/logs/mongodb_tests.yaml'
@@ -57,7 +58,20 @@ cveWatch:
       product: MongoDB
   cpe:
     - cpe:2.3:a:mongodb:mongodb
-cves: []
+cves:
+  - id: CVE-2025-14847
+    cvss: 7.5
+    year: 2025
+    kev: true
+    kevAdded: '2025-12-29'
+    added: '2026-12-12'
+    scope: device
+    title: Unauthenticated read of uninitialized heap memory through zlib-compressed messages
+    affected: MongoDB Server 8.2.0–8.2.2, 8.0.0–8.0.16, 7.0.0–7.0.26, 6.0.0–6.0.26, 5.0.0–5.0.31, 4.4.0–4.4.29, and all 4.2, 4.0 and 3.6 versions
+    fixed: 8.2.3, 8.0.17, 7.0.28, 6.0.27, 5.0.32, 4.4.30
+    advisory: https://jira.mongodb.org/browse/SERVER-115508
+    detect: 'Not visible in this fixture: the mongo lines are slow-operation and command records in message (e.g. "[conn118457] command ... findAndModify ... 245ms"), which only appear for operations a client runs, and the memory read needs no authentication. MongoDB publishes no log indicator. Use firewall or flow logs for port 27017 to find clients that are not your applications, and the server''s version to find affected instances.'
+    avoid: Upgrade to 8.2.3, 8.0.17, 7.0.28, 6.0.27, 5.0.32 or 4.4.30 or later. If you cannot upgrade at once, start mongod or mongos with networkMessageCompressors or net.compression.compressors set to a list that omits zlib (for example snappy,zstd or disabled).
 detections:
   - title: Mongo events arriving
     severity: low
