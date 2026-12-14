@@ -82,6 +82,15 @@ test('library.json (the fallback) still carries every full article', () => {
   for (const e of library.entries) checkEntry(e, `library.json ${e.id}`, e.status === 'full');
 });
 
+test('CVEs are published newest first (year, then sequence number)', () => {
+  const key = (id) => id.split('-').slice(1).map(Number);
+  const sorted = (ids) => ids.every((id, i) => i === 0 || (([y1, n1], [y2, n2]) => y1 > y2 || (y1 === y2 && n1 >= n2))(key(ids[i - 1]), key(id)));
+  for (const e of index.entries) {
+    const ids = (read(path.join('e', `${e.id}.json`)).cves || []).map((c) => c.id);
+    assert.ok(sorted(ids), `${e.id}: ${ids.join(' ')}`);
+  }
+});
+
 test('logo paths resolve to files', () => {
   for (const e of index.entries) if (e.logo) assert.ok(fs.existsSync(path.join(out, e.logo.src)), `${e.id}: ${e.logo.src}`);
 });
