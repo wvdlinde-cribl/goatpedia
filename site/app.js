@@ -12,6 +12,9 @@
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const byId = (id) => ENTRIES.find((e) => e.id === id);
   const cveIds = (e) => (e.cves ? e.cves.map((c) => c.id) : e.cveIds || []);
+  // Newest CVE first: by year, then sequence number, compared as numbers (CVE-2026-10 > CVE-2026-9).
+  const cveKey = (id) => { const m = /^CVE-(\d{4})-(\d+)$/.exec(id) || []; return [Number(m[1]) || 0, Number(m[2]) || 0]; };
+  const newestFirst = (a, b) => { const [ya, na] = cveKey(a), [yb, nb] = cveKey(b); return yb - ya || nb - na; };
   // A CVE added to the article in the last 30 days.
   const isNew = (v) => !!v.added && Date.now() - Date.parse(v.added) < 30 * 864e5;
   const cvssColor = (v) => (v >= 9 ? '#c92a2a' : v >= 7 ? '#e8590c' : v >= 4 ? '#f08c00' : '#2f9e44');
@@ -210,7 +213,7 @@
     app.querySelectorAll('.copy').forEach((b) => (b.onclick = () => { navigator.clipboard.writeText(b.closest('.box').querySelector('pre').textContent); b.textContent = 'Copied'; setTimeout(() => (b.textContent = 'Copy KQL'), 1200); }));
   }
   const stub = (e) => `<div class="box"><h2>Sourcetypes</h2>${e.sourcetypes.map((s) => `<span class="st">${esc(s.st)}</span>`).join('')}</div>
-    ${cveIds(e).length ? `<div class="box"><h2>Known CVEs</h2>${cveIds(e).map((x) => `<a class="sig" href="https://nvd.nist.gov/vuln/detail/${x}" target="_blank" rel="noopener">${x}</a>`).join('')}</div>` : ''}
+    ${cveIds(e).length ? `<div class="box"><h2>Known CVEs</h2>${cveIds(e).slice().sort(newestFirst).map((x) => `<a class="sig" href="https://nvd.nist.gov/vuln/detail/${x}" target="_blank" rel="noopener">${x}</a>`).join('')}</div>` : ''}
     <div class="stub"><b>This device only has a summary so far.</b><br>Help complete it: how it works, network placement, sample logs, CVEs, detections and optimizations.<br>
     <a class="btn" href="${editUrl(e.id)}" target="_blank" rel="noopener">✎ Complete this article</a></div>`;
 
@@ -234,7 +237,7 @@
     },
     cves: (e) => `<div class="box"><h2>Known vulnerabilities <span style="font-weight:400;color:var(--muted);font-size:13px">— the device itself and the traffic it protects</span></h2>
       ${e.cvesChecked ? `<p class="checked">Checked against CISA KEV and NVD on ${esc(e.cvesChecked)}.</p>` : ''}
-      ${e.cves.map((v) => `<div class="cve"><div><div class="score" style="background:${cvssColor(v.cvss)}">${v.cvss.toFixed(1)}<small>CVSS</small></div>${v.kev ? `<div style="text-align:center;margin-top:6px"><span class="b" style="background:#fee2e2;color:#b91c1c;font-size:11px"${v.kevAdded ? ` title="Added to CISA KEV on ${esc(v.kevAdded)}"` : ''}>CISA KEV</span></div>` : ''}${isNew(v) ? '<div style="text-align:center;margin-top:6px"><span class="b new">new</span></div>' : ''}</div>
+      ${e.cves.slice().sort((a, b) => newestFirst(a.id, b.id)).map((v) => `<div class="cve"><div><div class="score" style="background:${cvssColor(v.cvss)}">${v.cvss.toFixed(1)}<small>CVSS</small></div>${v.kev ? `<div style="text-align:center;margin-top:6px"><span class="b" style="background:#fee2e2;color:#b91c1c;font-size:11px"${v.kevAdded ? ` title="Added to CISA KEV on ${esc(v.kevAdded)}"` : ''}>CISA KEV</span></div>` : ''}${isNew(v) ? '<div style="text-align:center;margin-top:6px"><span class="b new">new</span></div>' : ''}</div>
         <div><h4><a href="https://nvd.nist.gov/vuln/detail/${v.id}" target="_blank" rel="noopener">${v.id}</a> — ${esc(v.title)}</h4>
         <div class="kv"><b>Scope</b><span>${v.scope === 'device' ? 'The device itself' : 'Traffic type it protects'}</span><b>Affected</b><span>${esc(v.affected)}</span>
         ${v.fixed ? `<b>Fixed in</b><span>${esc(v.fixed)}</span>` : ''}${v.kevAdded ? `<b>In CISA KEV</b><span>since ${esc(v.kevAdded)}</span>` : ''}${v.advisory ? `<b>Advisory</b><span><a href="${esc(v.advisory)}" target="_blank" rel="noopener">${esc(v.advisory.replace(/^https:\/\//, ''))}</a></span>` : ''}<b>How to identify</b><span>${esc(v.detect)}</span><b>Avoid / mitigate</b><span>${esc(v.avoid)}</span></div></div></div>`).join('')}</div>`,
@@ -307,20 +310,24 @@
       <div class="box"><table class="ftable"><tr><th>Sourcetype</th><th>Device</th><th>Category</th><th>Description</th></tr>
       ${rows.slice((pg - 1) * ROWS, pg * ROWS).map(({ s, e }) => `<tr><td><span class="st">${esc(s.st)}</span></td><td><a href="#/e/${e.id}">${esc(e.name)}</a></td><td>${esc(CATS[e.category].label)}</td><td>${esc(s.desc || '')}</td></tr>`).join('')}</table></div>${nav}</div>`);
   }
-  // Recently exploited: KEV CVEs by the date CISA added them (kevAdded, kept current by the CVE watch).
+  // Default: newest CVE first. By severity: CVSS. Recently exploited: KEV CVEs by the date CISA
+  // added them (kevAdded, kept current by the CVE watch).
   function cves(page = 1, sort = '') {
     document.title = 'CVEs — Goatpedia';
-    const recent = sort === 'recent';
+    const recent = sort === 'recent', severity = sort === 'severity';
     const all = ENTRIES.flatMap((e) => (e.cves || cveIds(e).map((id) => ({ id }))).map((v) => ({ v, e })));
     const rows = recent
-      ? all.filter((r) => r.v.kev).sort((a, b) => (b.v.kevAdded || '').localeCompare(a.v.kevAdded || '') || b.v.id.localeCompare(a.v.id))
-      : all.sort((a, b) => (b.v.cvss ?? -1) - (a.v.cvss ?? -1) || b.v.id.localeCompare(a.v.id));
-    const tabs = `<div class="cvesort"><a href="#/cves"${recent ? '' : ' class="on"'}>By severity</a><a href="#/cves?sort=recent"${recent ? ' class="on"' : ''}>Recently exploited</a></div>`;
+      ? all.filter((r) => r.v.kev).sort((a, b) => (b.v.kevAdded || '').localeCompare(a.v.kevAdded || '') || newestFirst(a.v.id, b.v.id))
+      : severity
+        ? all.sort((a, b) => (b.v.cvss ?? -1) - (a.v.cvss ?? -1) || newestFirst(a.v.id, b.v.id))
+        : all.sort((a, b) => newestFirst(a.v.id, b.v.id));
+    const tab = (key, label) => `<a href="#/cves${key ? `?sort=${key}` : ''}"${sort === key || (!key && !recent && !severity) ? ' class="on"' : ''}>${label}</a>`;
+    const tabs = `<div class="cvesort">${tab('', 'Newest first')}${tab('severity', 'By severity')}${tab('recent', 'Recently exploited')}</div>`;
     indexPage('cves', page, rows.length, (pg, nav, showing) => `<div class="page"><h1>CVE index</h1><div class="sub">${all.length} CVEs · ${all.filter((r) => r.v.kev).length} in CISA KEV${showing}</div>${tabs}
       <div class="box"><table class="ftable"><tr><th>CVE</th><th>${recent ? 'Added to KEV' : 'CVSS'}</th><th>Device</th><th>Scope</th><th>Title</th></tr>
       ${rows.slice((pg - 1) * ROWS, pg * ROWS).map(({ v, e }) => `<tr><td><a href="https://nvd.nist.gov/vuln/detail/${v.id}" target="_blank" rel="noopener">${v.id}</a>${v.kev ? ' <span class="b" style="background:#fee2e2;color:#b91c1c;font-size:10.5px">KEV</span>' : ''}${isNew(v) ? ' <span class="b new">new</span>' : ''}</td>
         <td style="white-space:nowrap">${recent ? esc(v.kevAdded || '—') : v.cvss != null ? `<b style="color:${cvssColor(v.cvss)}">${v.cvss.toFixed(1)}</b>` : '—'}</td><td><a href="#/e/${e.id}${v.cvss != null ? '/cves' : ''}">${esc(e.name)}</a></td>
-        <td>${esc(v.scope || '—')}</td><td>${esc(v.title || 'Details not yet written')}</td></tr>`).join('')}</table></div>${nav}</div>`, recent ? { sort: 'recent' } : {});
+        <td>${esc(v.scope || '—')}</td><td>${esc(v.title || 'Details not yet written')}</td></tr>`).join('')}</table></div>${nav}</div>`, recent || severity ? { sort } : {});
   }
 
   // ---------- request a device ----------

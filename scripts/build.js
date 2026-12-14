@@ -116,6 +116,14 @@ const logoOf = createLogoResolver(ROOT);
 const { loadChecks } = await import('./verified-store.mjs');
 const checks = loadChecks();
 let checked = 0, stale = 0;
+// CVEs newest first everywhere (site, SE Toolkit, the 360 Workbench): by CVE year, then
+// sequence number, compared as numbers. Readers show the order they get, so it is set here.
+const cveKey = (id) => { const m = /^CVE-(\d{4})-(\d+)$/.exec(id) || []; return [Number(m[1]) || 0, Number(m[2]) || 0]; };
+const newestFirst = (a, b) => { const [ya, na] = cveKey(a), [yb, nb] = cveKey(b); return yb - ya || nb - na; };
+for (const e of entries) {
+  if (e.cves) e.cves.sort((a, b) => newestFirst(a.id, b.id));
+  if (e.cveIds) e.cveIds.sort(newestFirst);
+}
 for (const e of entries) for (const [i, o] of (e.optimizations || []).entries()) {
   if (!o.stream?.functions) continue;
   const c = checks[`${e.id}#${i}`];
