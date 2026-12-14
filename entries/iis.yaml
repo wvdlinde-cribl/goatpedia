@@ -10,10 +10,10 @@ aka:
 vendor: Microsoft
 category: web
 status: full
-updated: '2026-12-13'
+updated: '2026-12-14'
 contributors:
   - wlinde
-  - ai-cve-backlog
+  - ai-cve-50
 tags:
   - web-server
   - windows
@@ -154,6 +154,9 @@ cveWatch:
     - vendor: Microsoft
       product: IIS
       in: description
+    - vendor: Microsoft
+      product: ASP.NET
+      in: description
   cpe:
     - cpe:2.3:a:microsoft:internet_information_services
 cves:
@@ -212,6 +215,19 @@ cves:
     advisory: https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-105519
     detect: Microsoft publishes no request pattern. In microsoft_iis_accesslog, look for unauthenticated requests (cs_username "-") that get sc_status 200 on cs_uri_stem paths the application protects with Forms authentication or URL authorization — normally those return 302 to the login page or 401 — especially with unusual encodings or path variants of the same protected path from one c_ip. Microsoft Defender Antivirus detects exploitation as Exploit:Win32/IISMemLeak.BT and Exploit:Script/IISLeak.A (Microsoft guidance); those detections are in Defender logs, not here.
     avoid: Install the out-of-band update for your Windows version and restart — Microsoft says you are not protected until the restart. Behind Azure Front Door or Application Gateway, Azure WAF is an interim mitigation only; Microsoft notes its rules may not block every attempt and do not replace the update.
+  - id: CVE-2026-142748
+    cvss: 9.8
+    year: 2026
+    kev: true
+    kevAdded: '2026-12-09'
+    added: '2026-12-14'
+    scope: device
+    title: NemesIIS — ASP.NET runtime-compilation code injection via a crafted request path (.NET Framework)
+    affected: .NET Framework 3.5 and 4.6.2–4.8.1 on supported Windows and Windows Server versions, for ASP.NET applications (or third-party frameworks) that use runtime compilation. .NET 5+ and .NET Core are not affected (MSRC FAQ)
+    fixed: The December 8, 2026 .NET Framework security updates for each Windows version, listed in the advisory; restart required
+    advisory: https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-142748
+    detect: 'In microsoft_iis_accesslog, per Huntress''s hunting guidance: cs_uri_stem with a curly or full-width double quotation mark followed by ",1)", many "/.../" segments before a Windows/WinSxS/.../default.aspx path, several requests within a second with the same payload and different WinSxS folder names (typically 404 then 200), GET requests for an o_[6 characters].txt file, payload requests with cs_user_agent "-", and padding-only paths of 250 to 298 characters. Do not rely on sc_status or time_taken — Huntress saw both 200 and 500 for working exploits. Process signs (w3wp.exe starting vbc.exe in pairs, cmd.exe writing C:\Windows\TEMP\o_*.txt) are in EDR or Sysmon, not in this log.'
+    avoid: Install the .NET Framework security updates listed in Microsoft's advisory and restart — Microsoft says to install them on all affected Windows and Windows Server systems. Huntress also advises installing the CVE-2026-105519 IIS update and rotating ASP.NET machine keys on any server that may have been compromised.
 detections:
   - title: Exchange / OWA exploitation patterns
     severity: critical
@@ -285,6 +301,20 @@ detections:
       | where users > 10
     mitre:
       - T1110.003
+  - title: NemesIIS (CVE-2026-142748) exploit request paths
+    severity: critical
+    signals:
+      - cs_uri_stem
+      - cs_user_agent
+      - c_ip
+    why: Huntress's published hunting markers for the ASP.NET runtime-compilation exploit — WinSxS default.aspx paths reached through many /.../ segments, and the o_<6>.txt files the two-request loader writes and then fetches. Status codes do not show success, so the query ignores them.
+    kql: |-
+      dataset="iis_logs" sourcetype="microsoft_iis_accesslog"
+      | where (cs_uri_stem contains "WinSxS" and cs_uri_stem contains "/.../") or cs_uri_stem matches regex "(?i)/o_[a-z0-9]{6}\\.txt$"
+      | summarize requests=count(), statuses=make_set(sc_status), first=min(_time) by c_ip, cs_user_agent
+    mitre:
+      - T1190
+      - T1505.003
 optimizations:
   - title: Drop W3C header lines
     saving: < 1 % (but avoids parse errors)
