@@ -5,10 +5,11 @@ short: Tomcat
 vendor: Apache Software Foundation
 category: web
 status: full
-updated: '2026-12-13'
+updated: '2026-12-18'
 contributors:
   - wlinde
   - ai-cve-backlog
+  - ai-cve-60
 aka:
   - Tomcat
   - Catalina
@@ -97,6 +98,19 @@ cveWatch:
   cpe:
     - cpe:2.3:a:apache:tomcat
 cves:
+  - id: CVE-2023-45648
+    cvss: 5.3
+    year: 2023
+    kev: true
+    kevAdded: '2026-12-16'
+    added: '2026-12-18'
+    scope: device
+    title: Invalid HTTP trailer header makes one request look like two — request smuggling behind a reverse proxy
+    affected: Tomcat 11.0.0-M1 to 11.0.0-M11, 10.1.0-M1 to 10.1.13, 9.0.0-M1 to 9.0.80, 8.5.0 to 8.5.93 (older EOL versions may also be affected); request smuggling needs Tomcat behind a reverse proxy
+    fixed: 11.0.0-M12, 10.1.14, 9.0.81, 8.5.94
+    advisory: https://tomcat.apache.org/security-9.html
+    detect: 'apache_tomcat_access: the whole line is message, and it carries the request line, status, server address and X-Forwarded-For. A smuggled request shows up as an extra access line that the front proxy never logged, from the proxy''s address, often in the same second as a chunked POST, and often for a path the proxy blocks (/manager/, /host-manager/, admin URLs). Compare Tomcat''s request count and URLs with the proxy''s own access log for the same period. Bursts of " 400 " in message, trailer bytes parsed as a broken request, are another sign. The trailer header itself is not in this access line, and apache_tomcat_catalina and apache_tomcat_localhost show nothing documented for this flaw. Use the reverse proxy''s logs for the chunked request and its trailers.'
+    avoid: Upgrade to 11.0.0-M12, 10.1.14, 9.0.81 or 8.5.94 or later; a current release also fixes the related trailer flaw CVE-2023-46589. 8.5 is end of life, so move to 9.0 or later. Have the reverse proxy reject or normalise malformed chunked requests and trailers, and do not expose Tomcat's connector directly next to the proxy.
   - id: CVE-2025-24813
     cvss: 9.8
     year: 2025
@@ -144,6 +158,18 @@ detections:
       dataset="apache-tomcat_logs"
       | where sourcetype == "apache_tomcat_access" and message has "\"PUT "
       | project _time, message
+    mitre:
+      - T1190
+  - title: Bursts of 400 responses at Tomcat (request smuggling, CVE-2023-45648)
+    severity: medium
+    signals:
+      - message
+    why: CVE-2023-45648 (CISA KEV) lets a malformed HTTP trailer split one request into two behind a reverse proxy. The left-over bytes often arrive as a broken request and get a 400. Bursts of 400s that the proxy did not log, or extra requests from the proxy's address, are worth comparing against the proxy's access log. Tune the threshold.
+    kql: |-
+      dataset="apache-tomcat_logs"
+      | where sourcetype == "apache_tomcat_access" and message matches regex "HTTP/1\\.[01]\" 400 "
+      | summarize errors=count(), lines=make_set(message, 10) by bin(_time, 5m)
+      | where errors > 20
     mitre:
       - T1190
 optimizations: []
