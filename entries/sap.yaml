@@ -12,10 +12,11 @@ aka:
 vendor: SAP
 category: db
 status: full
-updated: '2026-12-13'
+updated: '2026-12-18'
 contributors:
   - wlinde
   - ai-cve-backlog
+  - ai-cve-56
 tags:
   - erp
   - database
@@ -160,6 +161,19 @@ cveWatch:
     - cpe:2.3:a:sap:netweaver_application_server_java
     - cpe:2.3:a:sap:netweaver_application_server_abap
 cves:
+  - id: CVE-2026-120017
+    cvss: 10.0
+    year: 2026
+    kev: true
+    kevAdded: '2026-12-16'
+    added: '2026-12-18'
+    scope: device
+    title: NetWeaver AS ABAP SAML 2.0 signature not verified — unauthenticated logon as any user
+    affected: SAP NetWeaver AS ABAP and ABAP Platform acting as a SAML 2.0 service provider (support packages listed in SAP Note 3849308)
+    fixed: SAP Security Note 3849308 (November 2026)
+    advisory: https://me.sap.com/notes/3849308
+    detect: 'The attack is an HTTP POST of a forged, unsigned SAML Response to /sap/saml2/sp/acs/<client> (or to an ICF service with SAML logon enabled), which sap_audit and sap_hana do not record. Look in the ICM, Web Dispatcher or reverse-proxy access log for a GET /sap/saml2/sp/metadata followed by a POST to /sap/saml2/sp/acs/ from the same source, seconds apart and with no IdP Referer. What sap_audit does show is the resulting logon: msg_id AU1 (logon OK) or AU2 (failed) for user DDIC or SAP*, the accounts reported impersonated (Onapsis), with client and terminal_long showing the source. A web logon by those accounts is abnormal (the Logon with a default or emergency account detection). Afterwards, look for AU3 starts of SU01 or PFCG and new users or role changes by the same account.'
+    avoid: Apply SAP Security Note 3849308; SAP states there is no workaround. Where SAML 2.0 single sign-on is not used, block /sap/saml2/ at the Web Dispatcher or reverse proxy, and expose only the ICF services external users need. Lock SAP* and DDIC or give them strong passwords. Check systems that were reachable and unpatched since 2026-11-10 for new users and authorization changes, because the patch does not undo them.
   - id: CVE-2025-31324
     cvss: 9.8
     year: 2025
