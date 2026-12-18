@@ -4,10 +4,11 @@ short: Fortinet Web
 vendor: Fortinet
 category: netinfra
 status: full
-updated: '2026-12-13'
+updated: '2026-12-18'
 contributors:
   - wlinde
   - ai-cve-backlog
+  - ai-cve-62
 aka:
   - fortinet_web
   - Splunk Connect for Syslog
@@ -61,6 +62,19 @@ cveWatch:
   cpe:
     - cpe:2.3:a:fortinet:fortiweb
 cves:
+  - id: CVE-2026-142383
+    cvss: 9.8
+    year: 2026
+    kev: true
+    kevAdded: '2026-12-16'
+    added: '2026-12-18'
+    scope: device
+    title: GUI path traversal — unauthenticated attacker runs requests as an administrator
+    affected: FortiWeb 8.0.2–8.0.5, 7.6.5–7.6.9, 7.4.10–7.4.13, 7.2.12 — the releases that fixed CVE-2025-64446
+    fixed: 8.0.6, 7.6.10, 7.4.14, 7.2.13
+    advisory: https://www.fortiguard.com/psirt/FG-IR-26-280
+    detect: 'Fortinet publishes no log indicator, and the crafted GUI request is not in the fortinet_fortiweb event log. Attackers have used it to create backdoor administrator accounts and sign in with them later, so the log shows the login: type=event, subtype=system, action=login, status=success, with a user value no administrator owns, or a source in msg ("login successfully from GUI(...)") that is not an admin workstation, on GUI or CLI (ui). Upgrading does not remove planted accounts, so check after patching too. The exploit request itself, a GUI path with ../ sequences to /cgi-bin/fwbcgi, shows only in a proxy or firewall in front of the management interface.'
+    avoid: 'Upgrade to 8.0.6, 7.6.10, 7.4.14 or 7.2.13 or later; Fortinet lists no workaround and no virtual patch. Take HTTP/HTTPS administration off internet-facing interfaces and set trusted hosts on every administrator. After upgrading, delete unknown administrator accounts. If you find one, assume the configuration was taken: rotate the admin, directory, RADIUS, SNMP and backup credentials stored on the device, and reissue the certificates whose keys it holds.'
   - id: CVE-2025-64446
     cvss: 9.8
     year: 2025
@@ -109,6 +123,21 @@ detections:
       - time
     why: Confirms this source is present. It is not a vulnerability claim.
     kql: '| where sourcetype == "fortinet_fortiweb"'
+  - title: Administrator logins by unknown accounts or from unexpected sources (CVE-2025-64446, CVE-2026-142383)
+    severity: high
+    signals:
+      - type=event subtype=system action=login status=success
+      - user not in the administrator roster
+      - source in msg not an admin workstation
+    why: Both FortiWeb GUI auth bypasses are used to plant backdoor administrator accounts, and the attacker signs in with them later, even after the device is upgraded. The login event is the part the fortinet_fortiweb log records.
+    kql: |-
+      dataset="fortinet-web_logs"
+      | where sourcetype == "fortinet_fortiweb" and type == "event" and subtype == "system" and action == "login" and status == "success"
+      | summarize n=count(), first=min(_time), sources=make_set(msg) by devname, user, ui
+    mitre:
+      - T1190
+      - T1078
+      - T1136.001
 optimizations: []
 references:
   - title: splunk/splunk-connect-for-syslog tests/test_fortinet_web.py
