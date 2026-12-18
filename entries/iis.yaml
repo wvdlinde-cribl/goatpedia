@@ -10,10 +10,11 @@ aka:
 vendor: Microsoft
 category: web
 status: full
-updated: '2026-12-14'
+updated: '2026-12-18'
 contributors:
   - wlinde
   - ai-cve-50
+  - ai-cve-66
 tags:
   - web-server
   - windows
@@ -157,9 +158,25 @@ cveWatch:
     - vendor: Microsoft
       product: ASP.NET
       in: description
+    - vendor: Microsoft
+      product: HTTP.sys
+      in: description
   cpe:
     - cpe:2.3:a:microsoft:internet_information_services
 cves:
+  - id: CVE-2026-145705
+    cvss: 7.5
+    year: 2026
+    kev: true
+    kevAdded: '2026-12-16'
+    added: '2026-12-18'
+    scope: device
+    title: HTTP.sys out-of-bounds read — unauthenticated disclosure of server heap memory through crafted HTTP requests
+    affected: IIS (and any HTTP.sys listener) on Windows Server 2019, 2022 and 2025 and Windows 10 (1809, 21H2, 22H2) and 11 (24H2, 25H2, 26H1, 26H2)
+    fixed: 'December 8, 2026 security updates: KB5134640 (Server 2019, Windows 10 1809), KB5133464 (Server 2022), KB5134635 or hotpatch KB5134633 (Server 2025), KB5134642 (Windows 10 21H2/22H2), KB5135566 or hotpatch KB5135659 (Windows 11 24H2/25H2/26H2), KB5135564 (Windows 11 26H1)'
+    advisory: https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-145705
+    detect: Microsoft publishes no request pattern. Malformed requests HTTP.sys rejects never reach microsoft_iis_accesslog; they go to the HTTPERR log (iis_error, parsed here only as message). Look for bursts of iis_error message lines from one client IP with status 400 and reasons such as BadRequest, Header or FieldLength, especially against a host that normally logs few. A crafted request HTTP.sys accepts may leave no trace in either log; check network or WAF logs too.
+    avoid: Install the December 2026 security updates; Microsoft lists no workaround. Keep internet-facing IIS behind a WAF or reverse proxy that normalises HTTP, and treat secrets held by exposed servers as possibly read.
   - id: CVE-2021-31166
     cvss: 9.8
     year: 2021
@@ -315,6 +332,20 @@ detections:
     mitre:
       - T1190
       - T1505.003
+  - title: Burst of HTTP.sys rejects (HTTPERR) from one client
+    severity: medium
+    signals:
+      - message
+    why: Crafted requests against HTTP.sys (CVE-2026-145705, CVE-2022-21907, CVE-2021-31166) are often rejected before IIS sees them, so they land in HTTPERR rather than the W3C log. A sudden run of 400 rejects from one client is the visible part of probing the kernel HTTP stack. Tune the threshold.
+    kql: |-
+      dataset="iis_logs" sourcetype="iis_error"
+      | extend c_ip=extract("^\\S+ \\S+ (\\S+) ", 1, message)
+      | where message contains " 400 "
+      | summarize rejects=count() by c_ip, bin(_time, 10m)
+      | where rejects > 50
+    mitre:
+      - T1190
+      - T1595.002
 optimizations:
   - title: Drop W3C header lines
     saving: < 1 % (but avoids parse errors)
