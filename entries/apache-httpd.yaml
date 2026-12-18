@@ -10,9 +10,10 @@ aka:
 vendor: Apache Software Foundation
 category: web
 status: full
-updated: "2026-11-12"
+updated: '2026-12-18'
 contributors:
   - wlinde
+  - ai-cve-59
 tags:
   - web-server
   - reverse-proxy
@@ -160,6 +161,19 @@ cveWatch:
   cpe:
     - cpe:2.3:a:apache:http_server
 cves:
+  - id: CVE-2024-38474
+    cvss: 9.8
+    year: 2024
+    kev: true
+    kevAdded: '2026-12-16'
+    added: '2026-12-18'
+    scope: device
+    title: mod_rewrite encoded question mark in backreferences — runs scripts no URL should reach, or discloses CGI source
+    affected: Apache HTTP Server 2.4.0 through 2.4.59, only where a RewriteRule captures part of the URL and substitutes it unsafely
+    fixed: 2.4.60 (some RewriteRules that substitute unsafely now fail unless they carry the UnsafeAllow3F flag)
+    advisory: https://httpd.apache.org/security/vulnerabilities_24.html
+    detect: 'apache_httpd_accesslog_combined / apache_httpd_accesslog_common: a uri with an encoded question mark (%3F or %3f) in the path, not the query string, typically right after a .php, .cgi or other script name with a fake extension after it (…/file.php%3Fx.html). method GET with status 200 and a bytes value much larger than that page usually returns can mean script source came back. Group by clientip to separate probes from hits. apache:error: on 2.4.60 and later, module rewrite with error_code AH10508 and message "Unsafe URL with %3f URL rewritten without UnsafeAllow3F" shows a blocked attempt (the client gets a 403). The same %3F request pattern also fits CVE-2024-38475.'
+    avoid: Upgrade to 2.4.60 or later. Review RewriteRule substitutions that put backreferences into a filesystem path or script name. Add UnsafeAllow3F only to rules that really need it. Keep "Require all denied" on directories that hold scripts or source files that no URL should reach.
   - id: CVE-2021-41773
     cvss: 9.8
     year: 2021
@@ -294,6 +308,21 @@ detections:
       | where attempts > 30
     mitre:
       - T1110.001
+  - title: Encoded "?" in the path (mod_rewrite confusion, CVE-2024-38474/38475)
+    severity: high
+    signals:
+      - '%3F or %3f in the URI path, often after .php or .cgi'
+      - status 200 on such a request
+      - AH10508 "Unsafe URL with %3f" in the error log
+    why: The Confusion Attacks research uses an encoded question mark so that mod_rewrite cuts off the rewritten filename. This reaches scripts no URL should reach or returns their source. Both CVEs are in CISA KEV, and a 200 means the rule was exploitable.
+    kql: |-
+      dataset="apache_logs"
+      | where uri has "%3f"
+      | summarize hits=count(), ok=countif(status == "200"), uris=make_set(uri, 10) by clientip
+      | sort by ok desc
+    mitre:
+      - T1190
+      - T1083
 optimizations:
   - title: Drop static asset requests
     saving: 30–60 %
