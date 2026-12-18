@@ -5,10 +5,11 @@ short: Windows
 vendor: Microsoft
 category: os
 status: full
-updated: '2026-12-13'
+updated: '2026-12-18'
 contributors:
   - wlinde
   - ai-cve-backlog
+  - ai-cve-66
 aka:
   - Windows
   - Microsoft Windows
@@ -152,6 +153,19 @@ cveWatch:
     - CVE-2026-85880
     - CVE-2026-96951
 cves:
+  - id: CVE-2026-145705
+    cvss: 7.5
+    year: 2026
+    kev: true
+    kevAdded: '2026-12-16'
+    added: '2026-12-18'
+    scope: device
+    title: HTTP.sys out-of-bounds read — unauthenticated disclosure of server heap memory through crafted HTTP requests
+    affected: Windows 10 (1809, 21H2, 22H2), Windows 11 (24H2, 25H2, 26H1, 26H2), Windows Server 2019, 2022 and 2025, including Server Core — any host where HTTP.sys listens (IIS, WinRM, WSUS and other HTTP.sys services)
+    fixed: 'December 8, 2026 security updates: KB5134640 (Server 2019, Windows 10 1809), KB5134642 (Windows 10 21H2/22H2), KB5133464 (Server 2022), KB5134635 or hotpatch KB5134633 (Server 2025), KB5135566 or hotpatch KB5135659 (Windows 11 24H2/25H2/26H2), KB5135564 (Windows 11 26H1)'
+    advisory: https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-145705
+    detect: No event in this article's logs records it. The read happens inside the kernel HTTP driver and returns memory to the attacker without a process start, service event or Defender detection, and Microsoft publishes no request pattern. What can show it is the HTTP.sys error log (HTTPERR, in the IIS article) and network or WAF logs of the HTTP listener. The leaked data is heap memory, so treat secrets on an exposed host as possibly read.
+    avoid: Install the December 2026 security updates; Microsoft lists no workaround or mitigation. Limit inbound HTTP/HTTPS (80, 443, 5985/5986) to hosts that need it, and keep HTTP.sys services off the internet or behind a reverse proxy.
   - id: CVE-2025-59287
     cvss: 9.8
     year: 2025
