@@ -11,10 +11,11 @@ aka:
 vendor: Broadcom (VMware)
 category: os
 status: full
-updated: '2026-12-13'
+updated: '2026-12-18'
 contributors:
   - wlinde
   - ai-cve-backlog
+  - ai-cve-54
 tags:
   - hypervisor
   - virtualization
@@ -169,7 +170,21 @@ cveWatch:
   ignore:
     - CVE-2025-22226
     - CVE-2026-41709
+    - CVE-2023-20867
 cves:
+  - id: CVE-2026-123903
+    cvss: 9.8
+    year: 2026
+    kev: true
+    kevAdded: '2026-12-15'
+    added: '2026-12-18'
+    scope: device
+    title: vCenter Directory Service (VMDir) authentication bypass, second flaw (VMSA-2026-0011) — SSO administrator takeover
+    affected: vCenter 9.1.x before 9.1.2, 9.0.x before 9.0.2.0300, 8.0 before 8.0 U3m, vCenter 7.0, VCF 5.x before 5.2.5, Telco Cloud Platform and Infrastructure
+    fixed: vCenter 9.1.2, 9.0.2.0300, 8.0 U3m; VCF 5.2.5; Telco Cloud KB463501
+    advisory: https://support.broadcom.com/web/ecx/support-content-notification/-/external/content/SecurityAdvisories/0/39626
+    detect: 'A different flaw from CVE-2026-123890 in the same service (Broadcom: "a new and distinct issue"). It is an LDAP bind to vCenter''s Directory Service, which the ESXi logs in this article do not see, and Broadcom publishes no indicators. In the reported attack the actor created a new SSO administrator and copied the directory, including the STS SAML signing key. On the hosts, watch for what is then done through vCenter: vmware:esxlog:Hostd tasks such as power off and snapshot removal at unusual times, and SSH being enabled and used (vmw_syslog vob = vob.user.ssh.session.opened, then vmware:esxlog:shell commands by user). For the bypass itself use vCenter''s vmdird log and SSO events (new users, Administrators group changes) and network monitoring of LDAP (389/636) to vCenter.'
+    avoid: Install vCenter 9.1.2, 9.0.2.0300 or 8.0 U3m (VCF 5.x 5.2.5, Telco Cloud KB463501); Broadcom states there is no workaround. 8.0 U3m applied for CVE-2026-123890 already covers this; 9.0.x and 9.1.x need the newer build. Keep vCenter's LDAP and vmdir ports off untrusted networks. If vCenter was reachable while unpatched, review SSO Administrators membership and replace the STS signing certificate, because patching does not remove planted accounts or invalidate a stolen key.
   - id: CVE-2025-22224
     cvss: 8.2
     year: 2025
@@ -214,17 +229,6 @@ cves:
     fixed: vCenter 8.0U2, 8.0U1d, 7.0U3o (patches also for 6.7U3, 6.5U3)
     detect: vmdird / vpxd crashes and core dumps on the VCSA; DCERPC (2012, 2014, 2020) traffic to vCenter from non-admin networks; new local accounts on the appliance. Exploited by UNC3886.
     avoid: Patch; restrict vCenter network ports to management subnets — no in-product workaround.
-  - id: CVE-2023-20867
-    cvss: 3.9
-    year: 2023
-    kev: true
-    kevAdded: '2023-06-23'
-    scope: traffic
-    title: VMware Tools host-to-guest authentication bypass — guest operations from a compromised host (UNC3886)
-    affected: VMware Tools 10.3.0 to before 12.2.5
-    fixed: VMware Tools 12.2.5
-    detect: hostd tasks GuestOperationsManager / StartProgramInGuest / InitiateFileTransferToGuest without matching guest credentials; vmtoolsd child processes inside VMs.
-    avoid: Upgrade VMware Tools; disable guest operations where not needed; protect the host first.
   - id: CVE-2026-59310
     cvss: 9.8
     year: 2026
