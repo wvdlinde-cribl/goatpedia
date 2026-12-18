@@ -5,10 +5,11 @@ short: Cisco FTD
 vendor: Cisco
 category: ngfw
 status: full
-updated: '2026-12-12'
+updated: '2026-12-18'
 contributors:
   - wlinde
   - ai-cve-backlog
+  - ai-cve-64
 aka:
   - FTD
   - Firepower Threat Defense
@@ -184,6 +185,19 @@ cveWatch:
     - cpe:2.3:a:cisco:firepower_management_center
     - cpe:2.3:a:cisco:secure_firewall_threat_defense
 cves:
+  - id: CVE-2026-131524
+    cvss: 10.0
+    year: 2026
+    kev: true
+    kevAdded: '2026-12-16'
+    added: '2026-12-18'
+    scope: device
+    title: VPN web server heap buffer overflow — unauthenticated code execution as root, or a reload, through crafted HTTP requests
+    affected: FTD (and ASA) with remote access SSL VPN or IKEv2 client services enabled (Devices > VPN > Remote Access in FMC, or Remote Access VPN in FDM); FMC not affected
+    fixed: FTD 7.0.10, 7.2.12, 7.4.8, 7.6.6, 7.7.13, 10.0.2, 10.1.0 (the September 2026 hardening releases)
+    advisory: https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-asaftd-vpn-rce-r4rHZ4QV
+    detect: The request ends at the FTD's own VPN listener and Cisco published no Snort rule, so expect no 430001 intrusion event. What shows is the aftermath of a failed attempt, an unplanned reload (199005 startup without 199001) or an HA failover. Successful code execution may leave no crash at all. The advisory lists no IoCs. Keep the crashinfo before you upgrade.
+    avoid: Upgrade (check yours in the Cisco Software Checker); there is no workaround. For full coverage take the later fixed release or hot fix from the December 2026 SSL VPN advisory (cisco-sa-asaftd-authbypass-h79qD82x), because the hardening releases do not include those fixes. Disable remote access VPN on interfaces that don't need it.
   - id: CVE-2026-20131
     cvss: 10.0
     year: 2026
@@ -341,6 +355,19 @@ detections:
     mitre:
       - T1190
       - T1078.001
+  - title: Unexpected FTD reload
+    severity: high
+    signals:
+      - 199005 Startup begin without a preceding 199001 operator reload
+      - crash / signal messages (199010)
+    why: CVE-2026-131524, CVE-2026-20349 and CVE-2026-76418 crash the FTD from one unauthenticated request to the VPN listener; an unplanned reload of an internet-facing FTD warrants crashinfo collection.
+    kql: |-
+      dataset="cisco_ftd_logs" sourcetype="cisco_ftd" message_id in ("199001","199010","199005")
+      | summarize events=count(), ids=make_set(message_id) by bin(_time, 15m)
+      | where set_has_element(ids, "199005") and not(set_has_element(ids, "199001"))
+    mitre:
+      - T1499.004
+      - T1190
 optimizations:
   - title: Log connections at end only
     saving: 30–50 %
