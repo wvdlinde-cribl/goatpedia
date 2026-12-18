@@ -5,10 +5,11 @@ short: Tomcat
 vendor: Apache Software Foundation
 category: web
 status: full
-updated: '2026-12-13'
+updated: '2026-12-18'
 contributors:
   - wlinde
   - ai-cve-backlog
+  - ai-cve-61
 aka:
   - Apache Tomcat
   - Tomcat
@@ -71,6 +72,19 @@ cveWatch:
   cpe:
     - cpe:2.3:a:apache:tomcat
 cves:
+  - id: CVE-2023-45648
+    cvss: 5.3
+    year: 2023
+    kev: true
+    kevAdded: '2026-12-16'
+    added: '2026-12-18'
+    scope: device
+    title: Invalid HTTP trailer header makes one request look like two — request smuggling behind a reverse proxy
+    affected: Tomcat 11.0.0-M1 to 11.0.0-M11, 10.1.0-M1 to 10.1.13, 9.0.0-M1 to 9.0.80, 8.5.0 to 8.5.93 (older EOL versions may also be affected); request smuggling needs Tomcat behind a reverse proxy
+    fixed: 11.0.0-M12, 10.1.14, 9.0.81, 8.5.94
+    advisory: https://tomcat.apache.org/security-9.html
+    detect: 'tomcat: the whole pipe-separated access line is message. It carries the client address, time, URL and user agent, but not clearly the HTTP method or the status, so this stream cannot show the malformed trailer or a 400 from it. A smuggled request can still show as an extra line for a URL the front proxy never logged, often a path the proxy blocks (/manager/, /host-manager/, admin URLs). Compare those URLs with the proxy''s access log for the same period. Use the reverse proxy''s logs for the chunked request and its trailers.'
+    avoid: Upgrade to 11.0.0-M12, 10.1.14, 9.0.81 or 8.5.94 or later; a current release also fixes the related trailer flaw CVE-2023-46589. 8.5 is end of life, so move to 9.0 or later. Have the reverse proxy reject or normalise malformed chunked requests and trailers, and do not expose Tomcat's connector directly next to the proxy.
   - id: CVE-2025-24813
     cvss: 9.8
     year: 2025
@@ -97,7 +111,18 @@ cves:
     advisory: https://tomcat.apache.org/security-11.html
     detect: 'Not visible in this stream: the tomcat access line records HTTP requests, while the EncryptInterceptor protects cluster (Tribes) messages between Tomcat nodes, and Apache documents no log message for the bypass. Inventory nodes on the three affected versions and watch cluster-port traffic from non-members in firewall or flow logs. CISA''s KEV entry says it can be chained with CVE-2025-24813.'
     avoid: Upgrade to 11.0.21, 10.1.54 or 9.0.117 or later.
-detections: []
+detections:
+  - title: Manager paths reached at Tomcat (possible smuggled request, CVE-2023-45648)
+    severity: medium
+    signals:
+      - message
+    why: CVE-2023-45648 (CISA KEV) lets a malformed HTTP trailer hide a second request inside one that the reverse proxy allowed. Attackers use it to reach paths the proxy blocks, such as the Manager apps, which can deploy code. A Manager URL in Tomcat's log that the proxy never logged points to smuggling.
+    kql: |-
+      dataset="tomcat_logs"
+      | where sourcetype == "tomcat" and (message has "/manager/" or message has "/host-manager/")
+      | project _time, message
+    mitre:
+      - T1190
 optimizations: []
 references:
   - title: Apache Tomcat logging
