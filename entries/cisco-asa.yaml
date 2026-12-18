@@ -5,10 +5,11 @@ short: Cisco ASA
 vendor: Cisco
 category: ngfw
 status: full
-updated: '2026-12-12'
+updated: '2026-12-18'
 contributors:
   - wlinde
   - ai-cve-backlog
+  - ai-cve-63
 aka:
   - Adaptive Security Appliance
   - ASA 5500-X
@@ -185,6 +186,19 @@ cveWatch:
   cpe:
     - cpe:2.3:o:cisco:adaptive_security_appliance_software
 cves:
+  - id: CVE-2026-131524
+    cvss: 10.0
+    year: 2026
+    kev: true
+    kevAdded: '2026-12-16'
+    added: '2026-12-18'
+    scope: device
+    title: VPN web server heap buffer overflow — unauthenticated code execution as root, or a reload, through crafted HTTP requests
+    affected: ASA with SSL VPN (webvpn enable on an interface) or IKEv2 remote-access client services (crypto ikev2 enable … client-services); no login needed
+    fixed: 9.16.4.103, 9.18.4.94, 9.20.4.49, 9.22.3.26, 9.23.1.47, 9.24.1.26 (the September 2026 hardening releases); later hot-fix builds 9.18.4.135, 9.20.4.235, 9.22.3.191, 9.23.1.195 / .211 and 9.24.1.155 / .221 are still affected
+    advisory: https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-asaftd-vpn-rce-r4rHZ4QV
+    detect: A failed attempt crashes the box, so look for a 199005 Startup begin without a preceding 199001 operator reload (the Unexpected device reload detection). Successful code execution as root may leave no crash at all, so also watch 111010 command records with a user or source you do not recognise, and the logging-disabled / privilege-15 signs (the Logging disabled or privilege-15 user created detection). The advisory lists no IoCs, syslog IDs or Snort rules. Keep the crashinfo (show crashinfo) before you upgrade.
+    avoid: Upgrade to a fixed release (check yours in the Cisco Software Checker); there is no workaround. Cisco says those releases do not include the December 2026 SSL VPN authentication fixes (cisco-sa-asaftd-authbypass-h79qD82x), so take the later release from that advisory for full coverage. Where remote access VPN is not needed, remove webvpn enable and IKEv2 client-services from internet-facing interfaces.
   - id: CVE-2025-20333
     cvss: 9.9
     year: 2025
