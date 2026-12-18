@@ -5,10 +5,11 @@ short: F5 BIG-IP
 vendor: F5
 category: netinfra
 status: full
-updated: '2026-12-12'
+updated: '2026-12-18'
 contributors:
   - wlinde
   - ai-cve-backlog
+  - ai-cve-58
 aka:
   - BIG-IP LTM
   - Local Traffic Manager
@@ -72,6 +73,19 @@ cveWatch:
     - cpe:2.3:a:f5:big-ip_local_traffic_manager
     - cpe:2.3:a:f5:big-ip_access_policy_manager
 cves:
+  - id: CVE-2026-41225
+    cvss: 9.1
+    year: 2026
+    kev: true
+    kevAdded: '2026-12-16'
+    added: '2026-12-18'
+    scope: device
+    title: iControl REST privileged API misuse — Manager-role user creates objects that run arbitrary commands
+    affected: BIG-IP (all modules) 21.0.0, 17.5.0 – 17.5.1, 17.1.0 – 17.1.3, 16.1.0 – 16.1.6. Critical (9.1) in Appliance mode, High (7.2) in a standard deployment
+    fixed: 21.0.0.2, 17.5.1.6, 17.1.3.2 (no fix for 16.1)
+    advisory: https://my.f5.com/manage/s/article/K000160916
+    detect: 'Not in the request log. The attacker calls iControl REST on the management port or a self IP, which a Request Logging profile on a virtual server never sees, so client_ip, uri and status here show nothing; F5 publishes no indicators. The evidence is in management-plane logs this article does not collect: /var/log/restjavad-audit for REST calls by Manager-role accounts, /var/log/audit, and mcpd 01070417 AUDIT lines for create or modify commands outside change control (see the F5 BIG-IP Advanced WAF article''s f5:bigip:syslog log). A firewall in front of the self IPs shows connections to TCP 443 or 8443 that should not be there.'
+    avoid: 'Upgrade to 21.0.0.2, 17.5.1.6 or 17.1.3.2 (with F5''s K000161089 hotfix on 17.5.1.6 or 17.1.3.2). 16.1 gets no fix, so move to a fixed branch. Until then, set Port Lockdown to Allow None on self IPs (or Allow Custom without the iControl REST port), and restrict the management interface to trusted networks. F5 says no mitigation keeps users'' access, because the attacker is a legitimate user: remove Manager-or-higher accounts from anyone not fully trusted.'
   - id: CVE-2026-145717
     cvss: 9.8
     year: 2026
