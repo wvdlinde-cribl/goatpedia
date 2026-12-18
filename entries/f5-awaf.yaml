@@ -11,9 +11,10 @@ aka:
 vendor: F5
 category: waf
 status: full
-updated: "2026-11-12"
+updated: '2026-12-18'
 contributors:
   - wlinde
+  - ai-cve-57
 tags:
   - waf
   - http
@@ -180,6 +181,19 @@ cveWatch:
     - CVE-2026-145717
     - CVE-2026-94127
 cves:
+  - id: CVE-2026-41225
+    cvss: 9.1
+    year: 2026
+    kev: true
+    kevAdded: '2026-12-16'
+    added: '2026-12-18'
+    scope: device
+    title: iControl REST privileged API misuse — Manager-role user creates objects that run commands on the management plane
+    affected: BIG-IP (all modules) 21.0.0, 17.5.0 – 17.5.1, 17.1.0 – 17.1.3, 16.1.0 – 16.1.6. Critical (9.1) in Appliance mode, High (7.2) in a standard deployment
+    fixed: 21.0.0.2, 17.5.1.6, 17.1.3.2 (no fix for 16.1)
+    advisory: https://my.f5.com/manage/s/article/K000160916
+    detect: 'F5 publishes no indicators and does not name the object type. The config change still writes an mcpd 01070417 AUDIT line to f5:bigip:syslog: watch create or modify commands with status "Command OK" whose user is an account with the Manager role, not an Administrator, and changes nobody filed. Follow-on activity, such as a new admin user (command has "auth user" with "role admin"), shows here too. The REST call itself is in /var/log/restjavad-audit and the command in /var/log/audit; this article does not parse either. The ASM request log (f5:bigip:asm:syslog) does not see it, because iControl REST is not on a protected virtual server.'
+    avoid: 'Upgrade to 21.0.0.2, 17.5.1.6 or 17.1.3.2 (with F5''s K000161089 hotfix on 17.5.1.6 or 17.1.3.2). 16.1 gets no fix: move to a fixed branch. Until then, set Port Lockdown to Allow None on self IPs, keep the management interface on a trusted network, and remove Manager-or-higher accounts from anyone not fully trusted. F5 says that is the only mitigation that fits.'
   - id: CVE-2022-1388
     cvss: 9.8
     year: 2022
@@ -299,6 +313,22 @@ detections:
       | summarize n=count(), uris=dcount(uri) by ip_client, attack_type
     mitre:
       - T1595.002
+  - title: Configuration objects created or changed by non-administrator accounts (CVE-2026-41225)
+    severity: high
+    signals:
+      - mcpd AUDIT create or modify with Status=Command OK
+      - user is not an Administrator (for example a Manager-role account)
+      - change outside change control
+    why: CVE-2026-41225 lets a Manager-role account create configuration objects that run arbitrary commands through iControl REST. F5 names no indicator, so the mcpd AUDIT trail of who created what is the place to look. Replace the user list with the accounts allowed to change configuration.
+    kql: |-
+      dataset="f5_bigip" sourcetype="f5:bigip:syslog" process="mcpd" status="Command OK"
+      | where command startswith "create" or command startswith "modify"
+      | where user !in ("admin")
+      | summarize n=count(), first=min(_time), cmds=make_set(command) by host, user, client
+    mitre:
+      - T1190
+      - T1078
+      - T1059.004
 optimizations:
   - title: Drop the raw request, or truncate it
     saving: 40–60 %
