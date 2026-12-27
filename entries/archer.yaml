@@ -1,0 +1,483 @@
+# Goatpedia entry — see CONTRIBUTING.md and schema/entry.schema.json
+id: archer
+name: Archer Integrated Risk Management (Archer IRM)
+short: Archer IRM
+aka:
+  - RSA Archer
+  - RSA Archer GRC
+  - RSA Archer eGRC
+  - Archer IRM
+  - Archer Suite
+  - Archer Platform
+  - Archer SaaS
+  - Archer GRC
+vendor: Archer Technologies
+category: saas
+status: full
+updated: '2026-12-27'
+contributors:
+  - wlinde
+  - ai-request-43
+tags:
+  - grc
+  - irm
+  - risk-management
+  - compliance
+  - audit-trail
+  - rest-api
+  - iis
+  - saas
+summary: Archer (formerly RSA Archer) is a governance, risk and compliance (GRC) platform where organisations keep their risk register, controls, policies, audit findings, vendor assessments and incidents. It runs on-premises (Windows, IIS, SQL Server) or as Archer SaaS. Its security trail is the Security Events report — logins, failed logins, lockouts, user, group and role changes, security parameter changes — read over the REST API, plus the Administration Activity log of configuration changes. Because Archer holds a map of an organisation's weaknesses, who signs in and who changes access matters.
+sourcetypes:
+  - st: archer:security_events
+    desc: Security Events report rows (logins, failed logins, lockouts, user, group, role and security parameter changes) read from the REST API. Name chosen for this article — no published Splunk or SIEM sourcetype was found
+  - st: archer:admin_activity
+    desc: Administration Activity Logs report rows (application, field, layout and data-driven-event changes) read from the REST API. Name chosen for this article
+  - st: archer:deleted_content
+    desc: Deleted-record log from the DeletedContent REST API (who deleted which record, when). Name chosen for this article
+  - st: ms:iis:auto
+    desc: W3C access logs of the IIS web servers that host an on-premises Archer instance (Splunk Add-on for Microsoft IIS sourcetype)
+facts:
+  Product: GRC / integrated risk management platform — risk register, controls, policies, audit, third-party risk, issues, business resilience
+  History: Archer Technologies, acquired by RSA (EMC) in 2010 and sold as RSA Archer; now an independent company again (archerirm.com)
+  Releases: 6.x (6.9–6.14) then calendar releases (2024.03, 2024.04 …)
+  Deployment: On-premises on Windows Server (IIS web servers, a services server, SQL Server databases), or Archer SaaS hosted by Archer
+  Log transport: HTTPS JSON from the Archer RESTful API — POST with X-HTTP-Method-Override GET, session token from /core/security/login — polled by a collector. On-premises, the web tier also writes IIS logs and Windows event logs
+  Security Events API: /api/core/system/AccessControlReports/SecurityEvents — one calendar day per request (eventsForDate), up to 50,000 events per page
+  Log format: JSON. A security event has only Event, InitiatingUser, Timestamp and EventDetails — no source IP
+  Retention in Archer SaaS (defaults): security events 30 days, login history 30 days, administration audit 90 days, deleted content 180 days; admins can change these in Archer Instance Manager
+  Typical volume: Low — mostly User Login and User Logout; integration accounts that log in on every poll often produce most of it
+placement:
+  slots:
+    - cloud
+    - internal
+    - remote
+  items:
+    - slot: cloud
+      title: Archer SaaS
+      desc: Archer hosts the instance and administrators manage it through Archer Instance Manager (trusted IPs, session cookies, SSO, retention). There is nothing to install for logs; a collector polls the REST API with a dedicated API account that has read rights to the Access Control Reports.
+    - slot: internal
+      title: On-premises web and services servers
+      desc: The Archer web application runs on IIS on Windows Server, with a services server (job engine, data feeds) and SQL Server instance and configuration databases. These hosts add IIS access logs and Windows event logs to the REST API reports.
+    - slot: remote
+      title: Business users and third parties
+      desc: Risk owners, auditors and vendors fill in assessments through the browser, often with SSO (SAML or ADFS). Portals opened to third parties make the sign-in page internet-facing.
+howItWorks:
+  - title: Applications, records and access control
+    body: Everything in Archer is an application (or questionnaire, sub-form) with levels, fields, layouts and records. Access is granted through users, groups, access roles and security parameters (password, lockout and session rules). Changes to that access model are what the Security Events report records.
+  - title: Security Events report
+    body: Under Access Control › Access Control Reports. It lists logins, failed logins, logouts, maximum login retries exceeded, password changes and resets, users added, deleted or modified, users added to or removed from groups, roles assigned or removed, access roles and security parameters created, changed or deleted, configuration and content administrators added or removed, full application content deletes, and the start and stop of security event logging itself.
+  - title: Administration Activity Logs report
+    body: Records administrator changes to applications, questionnaires and sub-forms — field creation, deletion and property updates, layout objects, levels, and data-driven event rules and actions — whether made by hand or by installing a package. Each row has the action type, the module and level, the property, the old value and the new value.
+  - title: REST API collection
+    body: A collector logs in (POST /platformapi/core/security/login with instance, user and password) to get a session token, then sends POST requests with X-HTTP-Method-Override GET and the header Authorization Archer session-id=<token>. The Security Events API takes eventType (or All Events), eventsForDate (YYYY-MM-DD) and instanceName, and pages with ?page=N. The Field Administration Activity Logs API works the same way per ActionsForDate, and GET /api/V2/DeletedContent lists deleted records by date range. The API account's own login and logout appear in the Security Events report on every poll.
+  - title: Time stamps and day boundaries
+    body: Timestamp has no time zone offset, and queries are per calendar day. Set the API account's time zone to UTC, poll yesterday as well as today so events written late are not missed, and de-duplicate on the whole event, because a poll of the same day returns the events already collected.
+  - title: Web tier and SSO
+    body: On-premises, every page, API call and upload goes through IIS, so the IIS access log is the only Archer source with client IP addresses. With SSO (SAML or ADFS) the user signs in at the identity provider first; the RESTful API still needs manual sign-in bypass enabled for API accounts.
+traffic:
+  handles:
+    - HTTPS web UI (ASP.NET on IIS)
+    - Archer RESTful API and Content API (JSON)
+    - Archer Web Services API (SOAP)
+    - SAML and ADFS single sign-on
+    - LDAP synchronisation of users and groups
+    - Data feeds and data gateway connections to other systems
+    - SMTP notifications
+  flow:
+    - step: Sign-in
+      desc: A user signs in with an Archer password or through SSO; an integration account signs in to the REST API and gets a session token.
+    - step: Access check
+      desc: Access roles, groups and record permissions decide which applications, records and fields the user can see and change.
+    - step: Change
+      desc: Users edit records; administrators change users, roles, security parameters and application design.
+    - step: Audit record
+      desc: Security-related actions go to the Security Events report, design changes to the Administration Activity log, deleted records to the deleted-content log; on-premises, IIS logs every request.
+    - step: Collection
+      desc: A REST collector polls each report per day and splits the JSON response into one event per row; IIS logs are read from the web servers.
+logs:
+  - type: Security event
+    sourcetype: archer:security_events
+    format: json
+    share: ~60–80 %
+    avg: ~150 B
+    desc: One row of the Security Events report, as the collector writes it after splitting RequestedObject. Event is the event name (User Login, Failed User Login, User Logout, Maximum Login Retries Exceeded, Role Assigned to User, Security Events Stopped …), InitiatingUser the account that caused it (Last, First), Timestamp the local time without offset, EventDetails a free-text description. The wording of EventDetails beyond "Account:" is not documented; check your own data.
+    key:
+      - Event
+      - InitiatingUser
+      - Timestamp
+      - EventDetails
+    sample: '{"Event":"Failed User Login","InitiatingUser":"Doe, Jane ","Timestamp":"2026-12-21T08:14:22.517","EventDetails":"Account: Doe, Jane "}'
+  - type: Administration activity
+    sourcetype: archer:admin_activity
+    format: json
+    share: ~10–30 %
+    avg: ~300 B
+    desc: One row of the Administration Activity Logs report. ActionType is the change (Field Creation, Field Deletion, Field Property Updated, Application Deletion, Rule Property Update, Action Deletion …), ModuleId and LevelName say where, PropertyName, OldValue and NewValue what changed.
+    key:
+      - InitiatingUser
+      - ActionType
+      - ModuleId
+      - PropertyName
+      - OldValue
+      - NewValue
+      - Timestamp
+    noise:
+      - UserId
+      - ModuleName
+      - ObjectName
+      - SectionName
+    sample: '{"InitiatingUser":"Admin, Grc ","UserId":null,"ModuleId":635,"ModuleName":null,"LevelId":123,"LevelName":"Risk Register","ObjectName":null,"ActionType":"Field Property Updated","PropertyName":"Access","NewValue":"Public","OldValue":"Private","Timestamp":"2026-12-21T09:02:41.867","SectionName":""}'
+  - type: Deleted record
+    sourcetype: archer:deleted_content
+    format: json
+    share: < 5 %
+    avg: ~110 B
+    desc: One entry of DeletedContents from GET /api/V2/DeletedContent — the record (ContentID) deleted from which application (ModuleID) and level (LevelID), by which user id, and when. Only System Administrators and Deleted Record Auditors can read it.
+    key:
+      - ContentID
+      - DeletedDateTime
+      - UserID
+      - ModuleID
+    sample: '{"ContentID":284117,"DeletedDateTime":"2026-12-21T10:31:07.12","UserID":1874,"ModuleID":635,"LevelID":123}'
+  - type: Web server access (on-premises)
+    sourcetype: ms:iis:auto
+    format: text
+    share: on-premises only; usually larger than all reports together
+    avg: ~250 B
+    desc: IIS W3C log line from an Archer web server, default IIS 10 field order (check the #Fields line). The only Archer log with the client IP; behind a load balancer, add X-Forwarded-For as a custom field. The URL path depends on the virtual directory chosen at install.
+    pattern: '^(?<date>\d{4}-\d{2}-\d{2}) (?<time>\d{2}:\d{2}:\d{2}) (?<s_ip>\S+) (?<cs_method>\S+) (?<cs_uri_stem>\S+) (?<cs_uri_query>\S+) (?<s_port>\d+) (?<cs_username>\S+) (?<c_ip>\S+) (?<cs_user_agent>\S+) (?<cs_referer>\S+) (?<sc_status>\d{3}) (?<sc_substatus>\d+) (?<sc_win32_status>\d+) (?<time_taken>\d+)$'
+    key:
+      - c_ip
+      - cs_method
+      - cs_uri_stem
+      - cs_username
+      - sc_status
+      - cs_referer
+    noise:
+      - s_port
+      - sc_substatus
+      - sc_win32_status
+    sample: 2026-12-21 08:14:22 192.0.2.10 POST /Archer/platformapi/core/security/login - 443 - 203.0.113.45 python-requests/2.32.3 - 200 0 0 85
+cveWatch:
+  cpe:
+    - cpe:2.3:a:archerirm:archer
+    - cpe:2.3:a:rsa:archer
+cves:
+  - id: CVE-2024-34092
+    cvss: 8.8
+    year: 2024
+    kev: false
+    added: '2026-12-27'
+    scope: device
+    title: Locking an account does not end its existing sessions
+    affected: Archer Platform 6 before 2024.04
+    fixed: 2024.04, or 6.14 P3 (6.14.0.3)
+    advisory: https://www.archerirm.community/t5/platform-announcements/archer-update-for-multiple-vulnerabilities/ta-p/720963
+    detect: In archer:security_events, find an Account Status Modified event (the lock or deactivation) for an account, then any later event whose InitiatingUser is that account without a new User Login — role or group changes, password changes, a User Logout. On-premises, ms:iis:auto lines with that cs_username after the lock show the session still in use.
+    avoid: Upgrade to 2024.04 or 6.14 P3. Until then, after locking a suspected account also end its sessions (Logout through the API with an administrator session, or recycle the web application) and shorten the session timeout in the security parameters.
+  - id: CVE-2024-26309
+    cvss: 7.5
+    year: 2024
+    kev: false
+    added: '2026-12-27'
+    scope: device
+    title: Unauthenticated information disclosure through an internal URL
+    affected: Archer Platform 6.3 before 6.14 P2 HF2 (6.14.0.2.2)
+    fixed: 6.14 P2 HF2 (6.14.0.2.2)
+    advisory: https://www.archerirm.community/t5/platform-announcements/archer-update-for-multiple-vulnerabilities/ta-p/717102
+    detect: Archer has not published the URL, and the report APIs do not log anonymous requests. On-premises, look in ms:iis:auto for requests with cs_username "-" and sc_status 200 to paths other than the login page, static content and the API login, from c_ip addresses outside your network — especially one client walking many paths.
+    avoid: Upgrade to 6.14 P2 HF2 or later. Restrict who can reach the instance (Restrict Access Only to Trusted IPs, VPN or a reverse proxy that only exposes the paths users need).
+  - id: CVE-2023-48641
+    cvss: 8.8
+    year: 2023
+    kev: false
+    added: '2026-12-27'
+    scope: device
+    title: Insecure direct object reference — users in a multi-instance installation can run another instance's Advanced Workflow resources
+    affected: Archer Platform 6.x before 6.14 P1 HF2 (6.14.0.1.2), in multi-instance installations
+    fixed: 6.14 P1 HF2 (6.14.0.1.2)
+    advisory: https://www.archerirm.community/t5/platform-announcements/archer-update-for-multiple-vulnerabilities/ta-p/711859
+    detect: Archer has not published the request pattern. In ms:iis:auto, look for one cs_username sending workflow requests with many different ids in cs_uri_query in a short time, or workflow requests that return 200 for users who never use workflow; compare with which instance the user belongs to.
+    avoid: Upgrade to 6.14 P1 HF2 or later. Do not share one Archer installation between instances that need to be kept apart.
+  - id: CVE-2023-32761
+    cvss: 8.0
+    year: 2023
+    kev: false
+    added: '2026-12-27'
+    scope: device
+    title: Cross-site request forgery leading to code execution as an authenticated user
+    affected: Archer Platform before 6.12.0.6, and 6.13 before 6.13.0
+    fixed: 6.12.0.6 or 6.13.0
+    advisory: https://www.archerirm.community/t5/security-advisories/archer-update-for-multiple-vulnerabilities/ta-p/702362
+    detect: The forged request runs as the victim, so look for changes they did not make. In archer:security_events, Role Assigned to User, User Account Added or Security Parameter Modified by an administrator outside a change window; in archer:admin_activity, design changes the administrator does not recognise. On-premises, ms:iis:auto POSTs to Archer pages whose cs_referer is not the Archer host.
+    avoid: Upgrade to 6.12.0.6, 6.13.0 or later. Administrators should use a separate browser profile for Archer and sign out when done.
+  - id: CVE-2022-30584
+    cvss: 8.8
+    year: 2022
+    kev: false
+    added: '2026-12-27'
+    scope: device
+    title: Improper access control in SSO (ADFS) sign-in
+    affected: Archer Platform 6.3 before 6.11 (6.11.0.0), 6.10 before P3 and 6.9 SP3 before P4, with ADFS single sign-on configured
+    fixed: 6.11 (6.11.0.0), 6.10 P3 (6.10.0.3) or 6.9 SP3 P4 (6.9.3.4)
+    advisory: https://www.archerirm.community/t5/security-advisories/archer-update-for-multiple-vulnerabilities/ta-p/677341
+    detect: In archer:security_events, User Login events for accounts that have no matching ADFS sign-in at the same time (correlate with the ADFS or Windows security logs), and logins of privileged accounts that should only use SSO. The vendor describes no indicator beyond that.
+    avoid: Upgrade to a fixed release. Limit SSO manual bypass to the API accounts that need it, and alert on any interactive login of those accounts.
+  - id: CVE-2021-33615
+    cvss: 7.5
+    year: 2021
+    kev: false
+    added: '2026-12-27'
+    scope: device
+    title: Unrestricted file upload through the icon and graphic upload handlers — web shell on the web server
+    affected: RSA Archer 6.x before 6.9 SP3 P4 (6.9.3.4), and 6.10 before P2 (6.10.0.2)
+    fixed: 6.11, 6.10 P2 (6.10.0.2) or 6.9 SP3 P4 (6.9.3.4)
+    advisory: https://www.archerirm.community/t5/security-advisories/archer-update-for-multiple-vulnerabilities/ta-p/677341
+    detect: Mandiant (MNDT-2022-0027) names the endpoints IconUploadHandler.ashx and GraphicUploadHandler.ashx. In ms:iis:auto, find POSTs to those paths followed by requests from the same c_ip to a new .aspx, .ashx or .asp file that returns 200, or any request to a script file under an upload or image folder.
+    avoid: Upgrade to a fixed release. Make the upload folders non-executable in IIS (remove script handlers there) and run file-integrity monitoring on the web root.
+  - id: CVE-2019-3758
+    cvss: 9.8
+    year: 2019
+    kev: false
+    added: '2026-12-27'
+    scope: device
+    title: Improper authentication — sysadmins could create accounts with insufficient credentials that attackers can then use
+    affected: RSA Archer before 6.6 P2 (6.6.0.2)
+    fixed: 6.6 P2 (6.6.0.2)
+    advisory: https://community.rsa.com/docs/DOC-106759
+    detect: In archer:security_events, User Account Added followed by User Login for the new account from no known user, and successful logins of accounts that never had Password Changed by User. On-premises, ms:iis:auto shows the c_ip of those sessions.
+    avoid: Upgrade (6.6 is long out of support). Review all local accounts, require password complexity and expiry in the security parameters, and prefer SSO for people.
+detections:
+  - title: Password guessing against Archer accounts
+    severity: high
+    signals:
+      - Event=Failed User Login
+      - Event=Maximum Login Retries Exceeded
+      - InitiatingUser
+    why: Archer is often reachable by third parties and holds the organisation's risk register and audit findings. Many failed logins for one account, or a lockout, is guessing or a broken integration; many accounts failing in the same window is password spraying. Security events carry no source IP — use the IIS log for that on-premises.
+    kql: |-
+      dataset="archer_logs" sourcetype="archer:security_events" Event in ("Failed User Login","Maximum Login Retries Exceeded")
+      | summarize fails=countif(Event=="Failed User Login"), lockouts=countif(Event=="Maximum Login Retries Exceeded"), accounts=dcount(InitiatingUser) by bin(_time, 15m)
+      | where fails >= 20 or lockouts > 0 or accounts >= 10
+    mitre:
+      - T1110.001
+      - T1110.003
+  - title: Successful login after a run of failures
+    severity: high
+    signals:
+      - Event=Failed User Login then User Login
+      - InitiatingUser
+    why: A User Login right after many Failed User Login events for the same account suggests the password was guessed.
+    kql: |-
+      dataset="archer_logs" sourcetype="archer:security_events" Event in ("Failed User Login","User Login")
+      | summarize fails=countif(Event=="Failed User Login"), ok=countif(Event=="User Login") by InitiatingUser, bin(_time, 30m)
+      | where fails >= 5 and ok > 0
+    mitre:
+      - T1110
+      - T1078
+  - title: Administrator or role granted
+    severity: high
+    signals:
+      - Event=Role Assigned to User
+      - Event=Configuration Administrator Added
+      - Event=Content Administrator Added
+      - Event=Access Role Modified
+    why: Configuration and content administrators can change any application and read any record. A new administrator, or a changed access role, outside a change window is how an attacker or insider gains access to the whole risk register.
+    kql: |-
+      dataset="archer_logs" sourcetype="archer:security_events" Event in ("Role Assigned to User","Configuration Administrator Added","Content Administrator Added","Sub-Form Configuration Administrator Added","Access Role Created","Access Role Modified","User Added to Group","Global Report Permission Granted")
+      | project _time, Event, InitiatingUser, EventDetails
+    mitre:
+      - T1098
+  - title: Security event logging stopped or security parameters weakened
+    severity: critical
+    signals:
+      - Event=Security Events Stopped
+      - Event=Security Parameter Modified
+      - Event=Security Parameter Assignment Modified
+    why: Stopping security event logging removes the audit trail, and a changed security parameter can relax password, lockout or session rules for a group of users. Both should be rare and tied to a change ticket.
+    kql: |-
+      dataset="archer_logs" sourcetype="archer:security_events" Event in ("Security Events Stopped","Security Parameter Modified","Security Parameter Assignment Modified","Security Parameter Deleted")
+      | project _time, Event, InitiatingUser, EventDetails
+    mitre:
+      - T1562
+      - T1556
+  - title: Mass deletion of records or applications
+    severity: high
+    signals:
+      - archer:deleted_content UserID
+      - Event=Full Application Content Delete
+      - ActionType=Application Deletion or Field Deletion
+    why: Deleting risk, control or audit records hides findings and destroys evidence. Many deleted records by one user in an hour, a Full Application Content Delete, or an application or field deletion outside a release is worth a look.
+    kql: |-
+      dataset="archer_logs" (sourcetype="archer:deleted_content") or (sourcetype="archer:security_events" and Event=="Full Application Content Delete") or (sourcetype="archer:admin_activity" and ActionType in ("Application Deletion","Field Deletion","Application level Deletion"))
+      | extend who=coalesce(tostring(UserID), InitiatingUser)
+      | summarize deleted=countif(sourcetype=="archer:deleted_content"), appDeletes=countif(sourcetype!="archer:deleted_content") by who, bin(_time, 1h)
+      | where deleted >= 100 or appDeletes > 0
+    mitre:
+      - T1485
+      - T1565.001
+  - title: Field access opened up by an administrator
+    severity: medium
+    signals:
+      - ActionType=Field Property Updated
+      - PropertyName=Access
+      - OldValue / NewValue
+    why: Changing a field from Private to Public exposes values such as vendor contacts, findings or personal data to everyone with access to the application. Archer records the old and new value.
+    kql: |-
+      dataset="archer_logs" sourcetype="archer:admin_activity" ActionType=="Field Property Updated" PropertyName=="Access" NewValue=="Public"
+      | project _time, InitiatingUser, ModuleId, LevelName, OldValue, NewValue
+    mitre:
+      - T1222
+  - title: Web shell upload through the icon or graphic upload handler (on-premises)
+    severity: critical
+    signals:
+      - cs_uri_stem=IconUploadHandler.ashx or GraphicUploadHandler.ashx
+      - script file requested from an upload path
+      - c_ip
+    why: CVE-2021-33615 lets an authenticated user upload an ASP.NET web shell through these handlers. A POST to the handler followed by a request for a new script file is the pattern Mandiant described.
+    kql: |-
+      dataset="archer_logs" sourcetype="ms:iis:auto"
+      | where (cs_method=="POST" and cs_uri_stem matches regex @"(?i)(Icon|Graphic)UploadHandler\.ashx$") or (cs_uri_stem matches regex @"(?i)/(upload|uploads|images|icons)/[^/]+\.(aspx|ashx|asp|asmx)$" and sc_status=="200")
+      | summarize uploads=countif(cs_method=="POST"), scripts=countif(cs_uri_stem !contains "UploadHandler") by c_ip, cs_username, bin(_time, 1h)
+      | where scripts > 0
+    mitre:
+      - T1190
+      - T1505.003
+optimizations:
+  - title: Drop the API account's own logins and logouts
+    saving: 10–50 %
+    fn: Drop
+    how: Every poll of the REST API signs in and out, so the collector's own account writes a User Login and a User Logout into the Security Events report each time — at a 5-minute poll that is close to 600 events a day for nothing. Drop User Login and User Logout for the integration accounts; keep their Failed User Login and every other event. Put the account names in a lookup or edit the regex.
+    expr: Event in ('User Login','User Logout') && /^(Svc, Cribl|Api, Archer)\s*$/.test(InitiatingUser)
+    stream:
+      log: Security event
+      functions:
+        - id: drop
+          filter: (Event == 'User Login' || Event == 'User Logout') && /^(Svc, Cribl|Api, Archer)\s*$/.test(InitiatingUser || '')
+          description: Drop login and logout events of the REST API integration accounts
+          conf: {}
+      test:
+        - '{"Event":"User Login","InitiatingUser":"Svc, Cribl ","Timestamp":"2026-12-21T08:15:00.103","EventDetails":"Account: Svc, Cribl "}'
+        - '{"Event":"User Logout","InitiatingUser":"Svc, Cribl ","Timestamp":"2026-12-21T08:15:02.441","EventDetails":"Account: Svc, Cribl "}'
+        - '{"Event":"User Login","InitiatingUser":"Doe, Jane ","Timestamp":"2026-12-21T08:16:40.212","EventDetails":"Account: Doe, Jane "}'
+      expect:
+        out: 2
+  - title: Drop events re-read by overlapping polls
+    saving: 20–60 % of collected events
+    fn: Suppress
+    how: The Security Events API returns a whole day per request, so polling today (and yesterday, to catch late rows) returns the same rows again and again. Keep collector state where you can (only events newer than the last one), and add a Suppress on the whole event as a safety net. The window must cover the overlap you poll — two days here.
+    expr: "key: Event + InitiatingUser + Timestamp + EventDetails, allow 1 per 48 h"
+    stream:
+      log: Security event
+      functions:
+        - id: suppress
+          filter: 'true'
+          description: Keep the first copy of each security event and drop repeats from later polls of the same day
+          conf:
+            keyExpr: Event + '|' + InitiatingUser + '|' + Timestamp + '|' + EventDetails
+            allow: 1
+            suppressPeriodSec: 172800
+            dropEventsMode: true
+            maxCacheSize: 200000
+            cacheIdleTimeoutPeriods: 2
+            numEventsIdleTimeoutTrigger: 10000
+      test:
+        - '{"Event":"Failed User Login","InitiatingUser":"Doe, Jane ","Timestamp":"2026-12-21T08:14:22.517","EventDetails":"Account: Doe, Jane "}'
+        - '{"Event":"Role Assigned to User","InitiatingUser":"Admin, Grc ","Timestamp":"2026-12-21T08:20:10.04","EventDetails":"Role: Risk Manager; Account: Doe, Jane "}'
+      expect:
+        out: 2
+  - title: Trim padding and set the event time
+    saving: 5–10 %
+    fn: Eval
+    how: Archer pads user names with a trailing space and repeats the account name in EventDetails for login events. Trim InitiatingUser and EventDetails, set _time from Timestamp (the API account must be set to UTC), and drop null keys from administration activity rows.
+    expr: "InitiatingUser = InitiatingUser.trim(); _time = Date.parse(Timestamp + 'Z') / 1000"
+    stream:
+      log: Security event
+      functions:
+        - id: eval
+          filter: 'true'
+          description: Trim padded names, set _time from the UTC Timestamp and remove EventDetails when it only repeats the account
+          conf:
+            add:
+              - name: InitiatingUser
+                value: (InitiatingUser || '').trim()
+              - name: EventDetails
+                value: '(EventDetails || '''').trim() == (''Account: '' + (InitiatingUser || '''').trim()) ? undefined : (EventDetails || '''').trim()'
+              - name: _time
+                value: Date.parse(Timestamp + 'Z') / 1000
+      serialize: true
+      expect:
+        out: 1
+        absent:
+          - EventDetails
+        smaller: true
+  - title: Drop static content on the Archer web tier (on-premises)
+    saving: 30–60 % of IIS volume
+    fn: Drop
+    how: Archer pages pull many images, scripts and style sheets. Successful and 304 responses for static files say nothing about security; keep everything else, including every upload handler, API call and error.
+    expr: "/^(2\\d\\d|304)$/.test(sc_status) && /\\.(png|gif|jpe?g|svg|css|js|woff2?|ico)$/i.test(cs_uri_stem)"
+    stream:
+      log: Web server access (on-premises)
+      functions:
+        - id: drop
+          filter: /^(2\d\d|304)$/.test(sc_status) && /\.(png|gif|jpe?g|svg|css|js|woff2?|ico)$/i.test(cs_uri_stem || '')
+          description: Drop successful requests for static content
+          conf: {}
+      test:
+        - 2026-12-21 08:14:25 192.0.2.10 GET /Archer/Content/Scripts/app.min.js - 443 jdoe 198.51.100.24 Mozilla/5.0 - 304 0 0 2
+        - 2026-12-21 08:14:25 192.0.2.10 GET /Archer/Content/Images/logo.png - 443 jdoe 198.51.100.24 Mozilla/5.0 - 200 0 0 3
+        - 2026-12-21 08:15:01 192.0.2.10 POST /Archer/IconUploadHandler.ashx - 443 jdoe 198.51.100.24 Mozilla/5.0 - 200 0 0 140
+      expect:
+        out: 2
+        smaller: true
+  - title: Route reports to the SIEM, IIS detail to the lake
+    saving: SIEM licence
+    fn: Routes
+    how: Security events, administration activity and deleted records are small and are the audit trail — send them to the SIEM in full. IIS access logs are larger; send non-static requests, errors and upload handler calls to the SIEM and everything to Lake for replay.
+    expr: "sourcetype archer:* → SIEM; ms:iis:auto → Lake (filtered copy to SIEM)"
+    stream:
+      routes:
+        - name: Archer report rows → SIEM
+          filter: sourcetype == 'archer:security_events' || sourcetype == 'archer:admin_activity' || sourcetype == 'archer:deleted_content'
+          to: The SIEM, full fidelity
+          final: true
+        - name: Archer IIS errors and handlers → SIEM
+          filter: sourcetype == 'ms:iis:auto' && (/ (4\d\d|5\d\d) \d+ \d+ \d+$/.test(_raw) || /\.ashx /i.test(_raw) || / POST /.test(_raw))
+          to: The SIEM (copy)
+          final: false
+        - name: Archer IIS → Lake
+          filter: sourcetype == 'ms:iis:auto'
+          to: Cribl Lake only; replay on demand
+          final: true
+      note: Set sourcetype on each REST collector and on the IIS file source so the routes can tell them apart. The second route is not final, so the same IIS events also reach the Lake route.
+references:
+  - title: Archer — Auditing and Logging (Security Events and Administration Activity Logs reports)
+    url: https://help.archerirm.cloud/docs/setting-up-and-maintaining-platform/secure-deployment-and-usage-settings/auditing-and-logging
+  - title: Archer — Security Events Report API
+    url: https://help.archerirm.cloud/docs/archer-apis/archer-restful-api/restful-api-segments/security-events-report-api
+  - title: Archer — Supported eventTypes for the Security Events Report API
+    url: https://help.archerirm.cloud/docs/archer-apis/archer-restful-api/restful-api-segments/supported-event-types-for-the-security-events-report-api
+  - title: Archer — Field Administration Activity Logs Report API
+    url: https://help.archerirm.cloud/docs/archer-apis/archer-restful-api/restful-api-segments/field-administration-activity-logs-report-api
+  - title: Archer — Retrieve a log of deleted content
+    url: https://help.archerirm.cloud/docs/archer-apis/archer-restful-api/restful-api-segments/retrieve-a-log-of-deleted-content
+  - title: Archer — RESTful API authentication
+    url: https://help.archerirm.cloud/docs/archer-apis/archer-restful-api/restful-api-segments/authentication
+  - title: Archer — Configuring retention settings for historical data (SaaS)
+    url: https://help.archerirm.cloud/docs/setting-up-and-maintaining-platform/archer-instance-manager/instance-configuration-settings/configuring-retention-settings-for-historical-data
+  - title: Archer — Configuring security settings (trusted IPs, session cookies)
+    url: https://help.archerirm.cloud/docs/setting-up-and-maintaining-platform/archer-instance-manager/instance-configuration-settings/configuring-security-settings
+  - title: Mandiant MNDT-2022-0027 — CVE-2021-33615 file upload to web shell
+    url: https://github.com/mandiant/Vulnerability-Disclosures/blob/master/2022/MNDT-2022-0027/MNDT-2022-0027.md
+  - title: NVD — Archer CVEs (cpe:2.3:a:archerirm:archer)
+    url: https://nvd.nist.gov/vuln/search/results?form_type=Advanced&results_type=overview&search_type=all&cpe_vendor=cpe%3A%2F%3Aarcherirm&cpe_product=cpe%3A%2F%3Aarcherirm%3Aarcher
+  - title: Cribl — Using REST/API Collectors
+    url: https://docs.cribl.io/stream/collectors-rest/
+related:
+  - iis
+  - windows
+  - microsoft-sqlserver
+  - active-directory
+  - entra-id
+  - servicenow
