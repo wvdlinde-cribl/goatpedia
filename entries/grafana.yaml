@@ -4,7 +4,7 @@ short: Grafana
 vendor: Grafana Labs
 category: saas
 status: full
-updated: '2026-12-22'
+updated: '2026-12-27'
 contributors:
   - wlinde
   - ai-cve-backlog
@@ -77,6 +77,19 @@ cveWatch:
   cpe:
     - cpe:2.3:a:grafana:grafana
 cves:
+  - id: CVE-2025-4123
+    cvss: 6.1
+    year: 2025
+    kev: true
+    kevAdded: '2026-12-16'
+    added: '2026-12-27'
+    scope: device
+    title: Path traversal plus open redirect loads a malicious frontend plugin — XSS and account takeover, or full-read SSRF with Image Renderer
+    affected: Grafana OSS and Enterprise on every version supported in May 2025 (10.4, 11.2 to 11.6, 12.0) and unsupported versions back to at least Grafana 8. Grafana Cloud, Amazon Managed Grafana and Azure Managed Grafana were not affected.
+    fixed: 10.4.18+security-01, 11.2.9+security-01, 11.3.6+security-01, 11.4.4+security-01, 11.5.4+security-01, 11.6.1+security-01, 12.0.0+security-01 (or the regular releases 10.4.19, 11.2.10, 11.3.7, 11.4.5, 11.5.5, 11.6.2, 12.0.1)
+    advisory: https://grafana.com/security/security-advisories/cve-2025-4123/
+    detect: 'The open redirect itself (a /public/..%2F%5C<attacker-host>%2F%3F%2F..%2F.. request) is served by Grafana''s static file handler before request logging, so the grafana server log never records it; look in the reverse proxy or web access log. What the grafana stream can show: requests past the context handler are logged as msg "Request Completed" with method, path, status and remote_addr (every status except 200 and 304, and those too with router_logging = true). Grafana never renders a /public page, so a path starting /render/public/ with ..%2f, %5C or ../ is the SSRF probe through the Image Renderer: 302 means bounced to login, 500 a render attempt, 200 success. A path under /a/ with ../ or %2f is the client path traversal that loads the attacker''s plugin (200, so logged only with router_logging on). The "Starting Grafana" line''s version field shows whether a build is older than the fixed release for its branch.'
+    avoid: Upgrade to the fixed build for your branch or later. Until then, turn on Grafana's Content-Security-Policy (content_security_policy = true with the template from the Grafana docs), whose connect-src directive blocks the XSS. Disable anonymous access, which lets the XSS work without a login. Remove the Image Renderer plugin if you do not use it, which removes the SSRF. Keep Grafana off the internet or behind an authenticating proxy, and block /public/ paths containing ..%2f or %5c there.
   - id: CVE-2021-43798
     cvss: 7.5
     year: 2021
@@ -90,7 +103,23 @@ cves:
     advisory: https://github.com/grafana/grafana/security/advisories/GHSA-8pjx-jj86-j47p
     detect: The vulnerable path is /public/plugins/<plugin-id>/ followed by traversal, and every instance ships plugins (alertlist, graph, mysql, prometheus and others) that make it reachable. The grafana server log in this article (level, logger, msg) is not documented by Grafana as recording these static requests, so look for /public/plugins/ URLs containing ../ in the reverse proxy or web access logs. In the grafana stream, the "Starting Grafana" line's version field shows whether a server runs an affected 8.0.0-beta1 to 8.3.0 build.
     avoid: 'Upgrade to 8.0.7, 8.1.8, 8.2.7 or 8.3.1 or later. If you cannot upgrade, run a reverse proxy in front of Grafana that normalizes the request path (Grafana''s example: envoy''s normalize_path).'
-detections: []
+detections:
+  - title: Grafana open-redirect and plugin path traversal probes (CVE-2025-4123)
+    severity: high
+    signals:
+      - msg Request Completed with a path starting /render/public/
+      - path under /a/ containing .., %2f or \
+      - status 302, 500 or 200 on such a path
+    why: Grafana never renders /public pages, so /render/public/ with traversal is the Image Renderer SSRF probe; a 200 or 500 means the server tried to fetch the attacker's URL. Traversal under /a/ is the step that loads a remote frontend plugin. Request lines are logged for every status except 200 and 304 unless router_logging is on.
+    kql: |-
+      dataset="grafana_logs"
+      | where sourcetype == "grafana" and msg == "Request Completed"
+      | where path startswith "/render/public" or (path startswith "/a/" and path has_any ("..", "%2f", "%5c", "\\"))
+      | summarize hits=count(), statuses=make_set(status, 10), paths=make_set(path, 10) by remote_addr
+      | sort by hits desc
+    mitre:
+      - T1190
+      - T1189
 optimizations: []
 references:
   - title: Configure Grafana
