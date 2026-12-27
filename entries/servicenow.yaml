@@ -5,9 +5,10 @@ short: ServiceNow
 vendor: ServiceNow, Inc.
 category: saas
 status: full
-updated: '2026-11-16'
+updated: '2026-12-27'
 contributors:
   - wlinde
+  - ai-cve-50
 aka:
   - ServiceNow Now Platform
   - ServiceNow ITSM
@@ -65,8 +66,41 @@ logs:
       - parent.display_value
       - parent.value
       - skip_sync.display_value
-cves: []
-detections: []
+cveWatch:
+  kev:
+    - vendor: ServiceNow
+      product: Platform
+cves:
+  - id: CVE-2026-138442
+    cvss: 10.0
+    year: 2026
+    kev: true
+    kevAdded: '2026-12-22'
+    added: '2026-12-27'
+    scope: device
+    title: Script sandbox escape through unsafe reflection — unauthenticated code execution on the instance
+    affected: ServiceNow AI Platform (Now Platform) Yokohama, Zurich, Australia and Brazil releases before the update in KB3241765. ServiceNow updated hosted instances itself; self-hosted and partner-hosted instances need the update applied
+    advisory: https://support.servicenow.com/kb?id=kb_article_view&sysparm_article=KB3241765
+    detect: 'ServiceNow publishes no indicators and says it notified affected customers directly. The servicenow sourcetype is table rows polled through the Table API, not an audit or request log, so it cannot show the exploit request. It can show what an attacker did afterwards, if the collector polls security tables: rows whose table_name is sys_user, sys_user_has_role, sys_script, sys_script_include or sys_properties and whose sys_created_by.value or sys_updated_by.value is guest, the account ServiceNow gives unauthenticated sessions. For the request itself, use the instance transaction logs (syslog_transaction) and node logs, which hosted customers get from ServiceNow.'
+    avoid: Hosted instances were updated by ServiceNow; check your instance's release against KB3241765. Self-hosted and partner-hosted instances must apply the patch or hot fix that KB3241765 lists for their family, or upgrade to a fixed release. Limit who can reach the instance (IP access control, no public portal unless needed) until patched.
+detections:
+  - title: Security-relevant record written by the unauthenticated guest user
+    severity: high
+    signals:
+      - table_name
+      - sys_created_by.value
+      - sys_updated_by.value
+      - sys_updated_on.value
+    why: Unauthenticated sessions in ServiceNow run as the guest user. Guest has no business creating users, granting roles or writing scripts and system properties, so such a row points to a sandbox escape or access-control bypass such as CVE-2026-138442. It only works for tables the collector polls.
+    kql: |-
+      dataset="servicenow_logs"
+      | where sourcetype == "servicenow" and (sys_created_by.value == "guest" or sys_updated_by.value == "guest")
+      | where table_name in ("sys_user", "sys_user_has_role", "sys_user_grmember", "sys_script", "sys_script_include", "sys_properties")
+      | project sys_updated_on.value, table_name, sys_created_by.value, sys_updated_by.value
+    mitre:
+      - T1190
+      - T1136
+      - T1098
 optimizations: []
 references:
   - title: ServiceNow Developer Program
