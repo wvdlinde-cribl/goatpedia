@@ -4,7 +4,7 @@ short: Argocd
 vendor: Argocd
 category: saas
 status: full
-updated: '2026-12-22'
+updated: '2026-12-27'
 contributors:
   - wlinde
   - ai-cve-50
@@ -14,7 +14,7 @@ aka:
 tags:
   - logtest
   - text
-summary: Argocd is logged by the Datadog integrations-core package argocd. The Pack Generator samples pool holds fixture events for 1 sourcetype. This article describes those fixtures and does not add CVE history.
+summary: Argocd is logged by the Datadog integrations-core package argocd. The Pack Generator samples pool holds fixture events for 1 sourcetype. This article describes those fixtures.
 sourcetypes:
   - st: argocd
     desc: 'Datadog integrations-core fixture, 7 events. Upstream: argocd/assets/logs/argocd_tests.yaml'
@@ -59,7 +59,20 @@ cveWatch:
   cpe:
     - cpe:2.3:a:argoproj:argo_cd
     - cpe:2.3:a:linuxfoundation:argo-cd
-cves: []
+cves:
+  - id: CVE-2024-37152
+    cvss: 7.5
+    year: 2024
+    kev: true
+    kevAdded: '2026-12-16'
+    added: '2026-12-27'
+    scope: device
+    title: Unauthenticated /api/v1/settings — leaks the passwordPattern setting
+    affected: Argo CD 2.9.3 to 2.9.16, 2.10.0 to 2.10.11 and 2.11.0 to 2.11.2
+    fixed: 2.9.17, 2.10.12, 2.11.3
+    advisory: https://github.com/argoproj/argo-cd/security/advisories/GHSA-87p9-x75h-p4j2
+    detect: The argocd sourcetype here parses only message. An /api/v1/settings call reaches the server as the gRPC method Get on cluster.SettingsService and is logged as a message like finished unary call with code OK grpc.method=Get grpc.service=cluster.SettingsService. That line looks the same for an attacker and for every normal UI page load, including the login page, and carries no user and by default no source address, so these logs cannot separate exploitation from normal use. A reverse proxy or ingress access log can show unauthenticated GET /api/v1/settings from addresses that never log in; otherwise check the deployed argocd-server version.
+    avoid: Upgrade to 2.9.17, 2.10.12, 2.11.3 or later. Keep the Argo CD API server and UI off the internet, behind a VPN or an authenticating proxy. Do not rely on password complexity alone; use SSO and turn off or lock down the local admin account.
 detections:
   - title: Argocd events arriving
     severity: low
