@@ -5,7 +5,7 @@ short: macOS
 vendor: Apple
 category: saas
 status: full
-updated: '2026-12-22'
+updated: '2026-12-27'
 contributors:
   - wlinde
   - ai-cve-backlog
@@ -149,6 +149,19 @@ cveWatch:
       product: macOS
       in: description
 cves:
+  - id: CVE-2022-32793
+    cvss: 7.5
+    year: 2022
+    kev: true
+    kevAdded: '2026-12-16'
+    added: '2026-12-27'
+    scope: device
+    title: GPU Drivers out-of-bounds write — an app can read kernel memory
+    affected: macOS Monterey before 12.5 (also iOS, iPadOS, tvOS and watchOS)
+    fixed: macOS Monterey 12.5
+    advisory: https://support.apple.com/en-us/102891
+    detect: Apple publishes no indicators. A GPU driver bug that leaks kernel memory to a local app leaves no specific message in these unified-log streams; none of the seven sourcetypes carries kernel or GPU driver activity. A leak like this is usually one step in an exploit chain, so look for the rest of the chain with EDR or Endpoint Security events on the Mac, and inventory macOS versions to find Macs older than Monterey 12.5. The CVSS score is NIST's; its network vector overstates a bug Apple describes as reachable from an app.
+    avoid: Update to macOS Monterey 12.5 or later; every supported macOS release includes the fix. Apple's Big Sur 11.6.8 and Catalina Security Update 2022-005 notes do not list this CVE, so Macs still on those releases should move to a supported macOS. Apple gives no workaround.
   - id: CVE-2026-65400
     cvss: 9.8
     year: 2026
